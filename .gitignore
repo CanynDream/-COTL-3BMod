@@ -2,3 +2,8 @@ bin/
 obj/
 *.user
 *.suo
+Tools/_downloads/
+Tools/dnSpyEx/
+Tools/ILSpy/
+Tools/AssetRipper/
+Tools/python-unitypy/
