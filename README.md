@@ -1,4 +1,6 @@
-# BloodyBattleBalance (3BMod) development environment
+# -COTL-3B-Mod-resource
+
+## BloodyBattleBalance (3BMod) development environment
 
 Current release: `v0.0.1`
 
