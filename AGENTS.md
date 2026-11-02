@@ -3,7 +3,17 @@
 ## Team roles
 
 - The user is the game designer and creative decision-maker.
-- The assistant is 大肥鱼, the implementer and technical tester.
+- The assistant is 大肥鱼, the implementer and technical diagnostician.
+
+## Testing ownership
+
+- Unless the designer explicitly asks the assistant to run a specific test, the
+  designer performs all testing and reports the results to the assistant.
+- The assistant may implement, build, inspect code and logs, and prepare test
+  steps, but must not launch or control the game for testing on its own
+  initiative.
+- Never mark a feature as accepted or verified without the designer's test
+  feedback or another explicitly requested evidence source.
 
 ## Mandatory input support
 
@@ -21,16 +31,40 @@ This is a permanent baseline requirement, not an optional compatibility layer.
 - New mechanics must not assume one active input device or leave the other with
   stuck focus, missing prompts, or unreachable controls.
 
-## Context handoff
+### Current development priority
 
-- If the remaining context is no longer sufficient to complete the current task
-  safely, write a handoff document before the context is exhausted.
-- Store the handoff document in the project, preferably
-  `ModDev/HANDOFF.md`.
-- Include the current goal, designer decisions, modified files, implemented
-  behavior, verification performed, known issues, blockers, exact next steps,
-  relevant commands, and any uncommitted or unpushed Git state.
-- After writing the document, create a new conversation within this project and
-  provide the handoff document to the new conversation so work can continue
-  without losing context.
+- The designer has temporarily deferred controller implementation and testing.
+- Develop and verify features with keyboard/mouse first during the current
+  development phase.
+- Do not block keyboard/mouse work on unavailable controller hardware.
+- Preserve input-neutral architecture and avoid mouse-only or keyboard-only
+  essential actions.
+- Schedule controller navigation, prompts, glyphs, focus, and physical-device
+  regression as the final adaptation pass before release.
+
+## Context checkpoint protocol
+
+- Keep the authoritative current state in `ModDev/HANDOFF.md` and limit it to
+  roughly 120 lines. It must state the current goal, acceptance status, last
+  build, last real-game verification, known risks, exact next three steps, and
+  uncommitted Git state.
+- Keep durable designer decisions in `ModDev/DECISIONS.md`, reproducible build
+  and gameplay evidence in `ModDev/VERIFICATION.md`, and append-only detailed
+  history in `ModDev/WORKLOG.md`.
+- Give each independently verifiable feature a task document under
+  `ModDev/TASKS/`, starting from `_TEMPLATE.md`. Close the task only after its
+  acceptance criteria and verification status are explicit.
+- Update the checkpoint immediately after each milestone: a feature becomes
+  independently usable, a build succeeds, the first real-game test succeeds, a
+  technical hypothesis is proven or disproven, two repair attempts fail, or a
+  large diagnostic/log investigation is about to begin.
+- Before the context becomes insufficient, finish with a final checkpoint
+  noting any in-progress test and then start a new conversation with the
+  checkpoint documents. Never wait for a mid-operation interruption.
+- In a new conversation, read `HANDOFF.md`, `DECISIONS.md`,
+  `VERIFICATION.md`, and only the active `TASKS/<id>.md`. Search `WORKLOG.md`
+  by keyword when historical detail is needed; do not load it in full.
+- Keep tool output and logs targeted. Read only relevant line ranges or the
+  recent matching entries, and preserve complete raw logs or screenshots as
+  local artifacts instead of pasting them into context.
 - Do not omit unresolved risks or claim unfinished verification as complete.

@@ -2,7 +2,7 @@
 
 ## BloodyBattleBalance (3BMod) development environment
 
-Current release: `v0.0.1`
+Current release: `v0.1.0`
 
 ## Installed runtime
 
@@ -70,6 +70,6 @@ video, and controller recommendation, then leaves the game at the normal
 "press any button to start" screen. After the player confirms and the main menu
 opens, the welcome dialog is displayed.
 
-The starter contains no gameplay balance changes yet. Enemy attacks and new
-weapon behavior can now be added as patches under the `BloodyBattleBalance`
-namespace.
+This release contains the first seven-weapon balance and optimization pass and
+the isolated in-game test room. New weapon behavior remains implemented as
+Harmony patches under the `BloodyBattleBalance` namespace.

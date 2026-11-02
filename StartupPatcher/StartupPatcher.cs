@@ -1,17 +1,25 @@
 using BepInEx;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace BloodyBattleBalance.StartupPatcher
 {
     [BepInPlugin(
         "local.cultofthelamb.bloodybattlebalance.startuppatcher",
         "3BMod Startup Patcher",
-        "0.0.1")]
+        "0.1.0")]
     public static class StartupPatcher
     {
+        public static Action StartTestRoomCallback;
+
         public static IEnumerable<string> TargetDLLs
         {
             get
@@ -97,86 +105,244 @@ namespace BloodyBattleBalance.StartupPatcher
             il.Emit(OpCodes.Ldc_I4_0);
             il.Emit(OpCodes.Ret);
 
-            PatchWelcomePopup(module);
+            PatchMainMenuInitialization(module);
 
             System.Console.WriteLine(
-                "3BMod bypassed startup intros and queued the post-input welcome popup.");
+                "3BMod bypassed startup intros and patched main-menu initialization.");
         }
 
-        private static void PatchWelcomePopup(ModuleDefinition module)
+        private static void PatchMainMenuInitialization(ModuleDefinition module)
         {
             var controllerType = module.GetType("Lamb.UI.MainMenu.MainMenuController");
-            var uiManagerType = module.GetType("Lamb.UI.UIManager");
-            var confirmationType = module.GetType("src.UI.UIMenuConfirmationWindow");
-            var menuBaseType = module.GetType("Lamb.UI.UIMenuBase");
-            var mainMenuType = module.GetType("Lamb.UI.MainMenu.MainMenu");
 
             var startInput = controllerType?.Methods.FirstOrDefault(
                 method => method.Name == "StartInput");
-            var templateGetter = uiManagerType?.Methods.FirstOrDefault(
-                method => method.Name == "get_ConfirmationWindowTemplate");
-            var configure = confirmationType?.Methods.FirstOrDefault(
-                method => method.Name == "Configure" && method.Parameters.Count == 3);
-            var show = menuBaseType?.Methods.FirstOrDefault(
-                method => method.Name == "Show" &&
-                          method.Parameters.Count == 1 &&
-                          method.Parameters[0].ParameterType.FullName == "System.Boolean");
-
-            var referenceMethod = mainMenuType?.Methods.FirstOrDefault(
-                method => method.Name == "OnShowCompleted");
-            var instanceGetter = referenceMethod?.Body.Instructions
-                .Select(instruction => instruction.Operand)
-                .OfType<MethodReference>()
-                .FirstOrDefault(method =>
-                    method.Name == "get_Instance" &&
-                    method.DeclaringType.FullName.Contains("UIManager"));
-            var instantiate = referenceMethod?.Body.Instructions
-                .Select(instruction => instruction.Operand)
-                .OfType<GenericInstanceMethod>()
-                .FirstOrDefault(method => method.Name == "Instantiate");
-
-            if (startInput == null ||
-                templateGetter == null ||
-                configure == null ||
-                show == null ||
-                instanceGetter == null ||
-                instantiate == null)
+            if (startInput == null)
             {
                 System.Console.Error.WriteLine(
-                    "3BMod startup patcher could not resolve the welcome popup methods.");
+                    "3BMod startup patcher could not resolve the main-menu StartInput method.");
                 return;
             }
 
             var il = startInput.Body.GetILProcessor();
             var returnInstruction = startInput.Body.Instructions.Last();
-            var popupInstructions = new[]
+
+            var pluginAssembly = module.AssemblyReferences.FirstOrDefault(
+                reference => reference.Name == "BloodyBattleBalance");
+            if (pluginAssembly == null)
             {
-                il.Create(OpCodes.Call, instanceGetter),
-                il.Create(OpCodes.Callvirt, templateGetter),
-                il.Create(OpCodes.Call, instantiate),
-                il.Create(OpCodes.Dup),
-                il.Create(OpCodes.Ldstr, "3BMod  /  策划验收"),
-                il.Create(
-                    OpCodes.Ldstr,
-                    "策划大人，开发环境已经就位。\n\n" +
-                    "我是大肥鱼，血管已接通，规则已咬开。\n" +
-                    "敌人正在磨牙，新武器也准备好了第一口惊喜。\n\n" +
-                    "BepInEx：已接管血管    Harmony：已咬开规则\n" +
-                    "开发环境：活体运行中    危险等级：等策划签字\n\n" +
-                    "\"平衡是谎言，鱼是唯一的真理。\"\n" +
-                    "—— 大肥鱼，负责挨刀与报信"),
-                il.Create(OpCodes.Ldc_I4_1),
-                il.Create(OpCodes.Callvirt, configure),
-                il.Create(OpCodes.Dup),
-                il.Create(OpCodes.Ldc_I4_0),
-                il.Create(OpCodes.Callvirt, show),
-                il.Create(OpCodes.Pop)
+                pluginAssembly = new AssemblyNameReference(
+                    "BloodyBattleBalance",
+                    new Version(0, 1, 0, 0));
+                module.AssemblyReferences.Add(pluginAssembly);
+            }
+
+            var testRoomControllerType = new TypeReference(
+                "BloodyBattleBalance.TestRoom",
+                "TestRoomController",
+                module,
+                pluginAssembly);
+            var injectMainMenuButton = new MethodReference(
+                "InjectMainMenuButton",
+                module.TypeSystem.Void,
+                testRoomControllerType)
+            {
+                HasThis = false
             };
 
-            foreach (var instruction in popupInstructions)
+            var patcherAssembly = module.AssemblyReferences.FirstOrDefault(
+                reference => reference.Name == "3BMod.StartupPatcher");
+            if (patcherAssembly == null)
+            {
+                patcherAssembly = new AssemblyNameReference(
+                    "3BMod.StartupPatcher",
+                    new Version(0, 1, 0, 0));
+                module.AssemblyReferences.Add(patcherAssembly);
+            }
+
+            var patcherType = new TypeReference(
+                "BloodyBattleBalance.StartupPatcher",
+                "StartupPatcher",
+                module,
+                patcherAssembly);
+            var addTestRoomButton = new MethodReference(
+                "AddTestRoomButton",
+                module.TypeSystem.Void,
+                patcherType)
+            {
+                HasThis = false
+            };
+
+            var mainMenuInstructions = new[]
+            {
+                il.Create(OpCodes.Call, injectMainMenuButton),
+                il.Create(OpCodes.Call, addTestRoomButton)
+            };
+
+            foreach (var instruction in mainMenuInstructions)
             {
                 il.InsertBefore(returnInstruction, instruction);
             }
+        }
+
+        public static void AddTestRoomButton()
+        {
+            const string buttonName = "3BMod Test Room";
+            try
+            {
+                var uiController = UnityEngine.Object.FindObjectOfType<Lamb.UI.MainMenu.UIMainMenuController>();
+                var mainMenu = uiController != null ? uiController.MainMenu : null;
+                if (mainMenu == null)
+                {
+                    Console.Error.WriteLine("3BMod could not find UIMainMenuController for the test-room button.");
+                    return;
+                }
+
+                var existing = mainMenu.transform
+                    .GetComponentsInChildren<Button>(true)
+                    .FirstOrDefault(button => button.gameObject.name == buttonName);
+                if (existing != null)
+                {
+                    return;
+                }
+
+                var achievements = AccessPrivateField<Button>(mainMenu, "_achievementsButton");
+                var quit = AccessPrivateField<Button>(mainMenu, "_quitButton");
+                var template = achievements != null ? achievements : quit;
+                if (template == null)
+                {
+                    Console.Error.WriteLine("3BMod could not find a main-menu button template.");
+                    return;
+                }
+
+                var clone = UnityEngine.Object.Instantiate(
+                    template.gameObject,
+                    template.transform.parent,
+                    false);
+                clone.name = buttonName;
+                clone.SetActive(false);
+                clone.transform.SetSiblingIndex(
+                    quit != null ? quit.transform.GetSiblingIndex() : template.transform.GetSiblingIndex() + 1);
+
+                var clonedAlert = clone.GetComponentsInChildren<Transform>(true)
+                    .FirstOrDefault(transform => transform.name == "Alert");
+                if (clonedAlert != null)
+                {
+                    clonedAlert.gameObject.SetActive(false);
+                }
+
+                foreach (var component in clone.GetComponentsInChildren<Component>(true))
+                {
+                    if (component == null)
+                    {
+                        continue;
+                    }
+
+                    var typeName = component.GetType().FullName ?? string.Empty;
+                    if (typeName == "I2.Loc.Localize" ||
+                        typeName.StartsWith("I2.Loc.LocalizeTarget", StringComparison.Ordinal))
+                    {
+                        UnityEngine.Object.Destroy(component);
+                    }
+                }
+
+                var button = clone.GetComponent<Button>();
+                var label = clone.GetComponentInChildren<TMP_Text>(true);
+                if (button == null || label == null)
+                {
+                    UnityEngine.Object.Destroy(clone);
+                    Console.Error.WriteLine("3BMod cloned button is missing UI components.");
+                    return;
+                }
+
+                label.text = "测试房间";
+                button.onClick = new Button.ButtonClickedEvent();
+
+                button.onClick.AddListener(
+                    new UnityEngine.Events.UnityAction(OnTestRoomButtonClicked));
+
+                var nativeButton = button as MMButton;
+                if (nativeButton != null)
+                {
+                    nativeButton.Confirmable = true;
+                }
+                button.interactable = true;
+
+                var navigation = button.navigation;
+                navigation.mode = Navigation.Mode.Explicit;
+                navigation.selectOnUp = achievements;
+                navigation.selectOnDown = quit;
+                navigation.selectOnLeft = null;
+                navigation.selectOnRight = null;
+                button.navigation = navigation;
+
+                if (achievements != null)
+                {
+                    var achievementsNavigation = achievements.navigation;
+                    achievementsNavigation.selectOnDown = button;
+                    achievements.navigation = achievementsNavigation;
+                }
+
+                if (quit != null)
+                {
+                    var quitNavigation = quit.navigation;
+                    quitNavigation.selectOnUp = button;
+                    quit.navigation = quitNavigation;
+                }
+
+                clone.SetActive(true);
+
+                if (template.transform.parent is RectTransform parentRect)
+                {
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(parentRect);
+                }
+
+            }
+            catch (Exception exception)
+            {
+                Console.Error.WriteLine($"3BMod failed to add the test-room button: {exception}");
+            }
+        }
+
+        public static void OnTestRoomButtonClicked()
+        {
+            if (StartTestRoomCallback != null)
+            {
+                StartTestRoomCallback();
+                return;
+            }
+
+            try
+            {
+                var pluginPath = Path.Combine(
+                    BepInEx.Paths.PluginPath,
+                    "3BMod",
+                    "BloodyBattleBalance.dll");
+                var controllerType = Assembly.LoadFrom(pluginPath)
+                    .GetType("BloodyBattleBalance.TestRoom.TestRoomController", false);
+                var startMethod = controllerType?.GetMethod(
+                    "StartSession",
+                    BindingFlags.Public | BindingFlags.Static);
+                if (startMethod == null)
+                {
+                    Console.Error.WriteLine("3BMod test-room controller is not available.");
+                    return;
+                }
+
+                startMethod.Invoke(null, null);
+            }
+            catch (Exception exception)
+            {
+                Console.Error.WriteLine($"3BMod test-room button failed: {exception}");
+            }
+        }
+
+        private static T AccessPrivateField<T>(object instance, string fieldName)
+            where T : class
+        {
+            return instance.GetType()
+                .GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.GetValue(instance) as T;
         }
 
     }

@@ -1,191 +1,107 @@
-# BloodyBattleBalance v0.0.1 handoff
+# 3BMod 当前交接
 
-Last updated: 2026-10-30
+最后更新：2026-11-02 19:57（Asia/Shanghai）
 
-## Role and project direction
+恢复工作只读本页、`DECISIONS.md`、`VERIFICATION.md` 和当前
+`TASKS/<id>.md`；历史细节按关键词查 `WORKLOG.md`，不要整篇加载。
 
-- The user is the game designer and creative decision-maker.
-- The assistant is 大肥鱼, the implementer and technical tester.
-- Target mod: `BloodyBattleBalance`, abbreviated `3BMod`.
-- Long-term gameplay direction: harder enemy attacks, new weapon mechanics, and
-  an overall more difficult game flow.
-- No enemy or weapon gameplay changes have been implemented yet.
+## 当前状态
 
-Dual-input support is mandatory. Every custom menu, popup, prompt, and gameplay
-feature must work with both Steam keyboard/mouse and controller. Prefer the
-game's `UINavigator`, input abstractions, selectable UI, and control-prompt
-systems.
+- `3B28` 系列已收尾：`3B28`、`3B28.1`、`3B28.2` 已验收关闭；`3B28.3`
+  机械锁定方案由策划最终选定并关闭。
+- `3B28.4` 恶魔蓄能、`3B28.5` 极简强化均保留为未采用候选记录。
+- 当前没有进行中的功能任务或待验收机制。
+- `3B27.4` 已由策划实机验收并关闭。
+- `3B27.3` 已按策划要求撤回全部实现，不能视为现有机制。
+- `3B27.2.1`、`3B27.2`、`3B27.1`、`3B27.0` 均已验收关闭。
 
-## Environment
+## 团队与测试
 
-- Game: Cult of the Lamb
-- Unity: `2022.3.62f2`, 64-bit Mono
-- Loader: BepInEx `5.4.23.6`, Windows x64
-- Harmony: HarmonyX bundled with BepInEx
-- .NET target: .NET Framework `4.7.2`
-- Game root:
-  `D:\Steam\steamapps\common\Cult of the Lamb`
-- Source root:
-  `D:\Steam\steamapps\common\Cult of the Lamb\ModDev`
+- 用户是策划和创意决策者；大肥鱼负责实现、构建和静态诊断。
+- 实机默认由策划测试；没有策划反馈不得标记已验收。
+- 不主动启动或操作游戏。键鼠与手柄是长期基线；当前优先键鼠，手柄实体
+  设备回归留到发布前。
 
-BepInEx, Harmony, the game binaries, generated DLLs, caches, and verification
-screenshots are installed locally but are intentionally excluded from Git.
+## 已验收机制
 
-## Current release and build output
+- 测试房：原生主菜单进入，临时 `DataManager` 隔离存档；七件 1 级武器、
+  无限生命近战假人和炮塔可用。菜单键 `1` 暴击、`2` 假人移动、
+  `3` 假人攻击、`4` 炮塔攻击。
+- 匕首重击：飞刀直伤减半，命中叠十层流血；共享 `2.5s`，每 `0.25s`
+  聚合结算，颜色与原生 `BloodDrip` 随层数强化。
+- 剑重击：蓄力挡下敌方近战后，本次重击必暴击；不挡投射物或环境伤害。
+- 枪械：弹药恢复减半；空弹卡壳和动画缩短至 `0.3s`，成功重击保留原版收尾。
+- 飞斧：离手至回手期间扫掠并摧毁敌方弹丸。
+- 锤重击：蓄力不移动；释放至攻击结束可半速移动；每次对每只普通小怪进行
+  33% 秒杀判定，Boss 与小 Boss 永久排除。
+- 拳套重击：命中不再反推玩家；每命中一个不同敌人，为后续段增加 `10`
+  个百分点，同段共享倍率，暴击双承伤只计一次，新重击清零。
+- 枪械重击：只伤害路径上离玩家最近的第一名有效敌人；瞬发 `50%`、蓄力
+  `0.5s` 为 `100%`、最大蓄力 `200%`；蓄力期间不降低游戏运行速度。
+- 枪械弹药：普通枪击和重击成功消耗子弹时保留正在累计的恢复进度；重击
+  直击击杀首目标时返还本次消耗的 1 发弹药。
+- 枪械满蓄提示：金白准星脉冲、短促金属锁定音和轻触觉；每次蓄力最多一次。
+- 锁链重击：无敌结束后按普通攻击可立即接终结首击；结束前翻滚不排队。
+- 锁链命中门槛：本次重击命中 `Team2 + UnitObject` 敌人后，才可在无敌
+  结束瞬间翻滚；空挥或仅命中 `Breakable*` 场景物不开放。
+- 锁链翻滚清理：翻滚前及终结普通攻击启动前清理重击残留子协程，避免攻击
+  被延迟写回的 `Idle` 吞掉。
 
-- Mod/plugin version: `0.0.1`
-- Startup patcher version: `0.0.1`
-- Installed plugin:
-  `BepInEx\plugins\3BMod\BloodyBattleBalance.dll`
-- Installed preloader patcher:
-  `BepInEx\patchers\3BMod.StartupPatcher.dll`
-- The currently installed binaries were built in Release configuration on
-  2026-10-30 around 01:01 local time.
+## 最新构建与实机
 
-Release build command, run from the game root:
+- Release 构建：2026-11-02 19:56；版本 `v0.1.0`；插件和 patcher 均
+  `0 warnings / 0 errors`。
+- 插件 SHA-256：
+  `D632826F164FD2EAB9A94D3731B55FC1310BBBB0DDEE5E7C56D28BC8F52C98EE`
+- patcher SHA-256：
+  `FA0807A8AA476B5A044837FAA58B75DDAA6BD1E1BBFA11D9CE888EBEECBCA072`
+- 两个程序集均为 `AssemblyVersion 0.1.0.0`；构建产物与安装 DLL 哈希一致；
+  最终检查时游戏未运行，v0.1.0 已安装。
+- 最近实机：2026-11-02，`3B28.2` 通过定量日志验收；三版满蓄提示对比后，
+  策划最终选定 `3B28.3`。
 
-```powershell
-.\ModDev\build.ps1 -Configuration Release
-```
+## 当前风险
 
-The build script rebuilds both projects and copies the outputs into the correct
-BepInEx directories. Visual Studio's SDK cache may require running the build
-outside the restricted sandbox.
+- 七种武器尚未完成整轮回归；枪械多弹丸拆分和瞄准稳定性未完整验收。
+- “原重击伤害”仍包含原生目标距离衰减。
+- `3B28.2` 启动检查点和逐次命中诊断日志暂时保留；发布前需移除或由正式
+  调试开关控制。
+- 满蓄提示最终采用机械锁定；正式手柄适配阶段仍需复验轻触觉。
+- 锤重击 33% 样本不足，且尚未遍历全部 Boss/小 Boss。
+- 拳套增伤无上限，极高敌人数下最终强度仍需观察。
+- 锁链命中分类已经验收，但连续重击、后续普通攻击与其他武器仍需回归。
+- 测试房菜单、提示、glyph、焦点和设备切换尚未手柄适配。
+- 测试房仍有普通 HUD、房间目标、DLC 通知；死亡后“继续”可能黑屏。
+- 启动日志仍有既有 `SkeletonAnimationLODGlobalManager.Update()` 空引用。
+- v0.1.0 尚未推送；不得丢弃、reset 或 checkout 发布提交。
 
-## Source layout
+## 下一步
 
-- `ModDev\BloodyBattleBalance\Plugin.cs`
-  - BepInEx plugin entry point.
-  - GUID: `local.cultofthelamb.bloodybattlebalance`.
-  - Applies Harmony patches and verifies a temporary Harmony detour.
-- `ModDev\BloodyBattleBalance\HarmonySmokeTest.cs`
-  - Confirms Harmony patching and unpatching at startup.
-- `ModDev\StartupPatcher\StartupPatcher.cs`
-  - BepInEx Preloader patcher.
-  - Skips developer/publisher/controller intro content.
-  - Injects the native welcome popup after `MainMenuController.StartInput()`.
-- `ModDev\build.ps1`
-  - Rebuilds the Release or Debug plugin and patcher.
-- `ModDev\README.md`
-  - Setup and build notes.
-- `AGENTS.md` and `ModDev\AGENTS.md`
-  - Permanent team roles, dual-input rule, and context-handoff rule.
+1. 等待策划提出下一项功能、平衡或发布前回归要求。
+2. 继续七武器整轮回归；发布前移除或门控枪械曲线诊断日志。
+3. 发布前完成手柄导航、提示、焦点、glyph 和实体设备回归。
 
-## Implemented startup behavior
+## Git 与路径
 
-The startup patcher modifies the generated
-`LoadMainMenu/<RunSplashScreens>d__9.MoveNext` coroutine before
-`Assembly-CSharp` is loaded.
-
-Current intended sequence:
-
-1. Skip the developer logo, Devolver publisher video, and controller prompt.
-2. Wait about 1.5 seconds for Unity resources and `MMTransition` to initialize.
-3. Transition to the normal `Main Menu` scene.
-4. Display the normal “press any button to start” title screen.
-5. On the game's own confirmation event, execute
-   `MainMenuController.StartInput()`.
-6. Show the main menu.
-7. Display the native confirmation window titled `3BMod / 策划验收`.
-
-The welcome popup is injected at the end of `MainMenuController.StartInput()`,
-after `UIMenuBase.Show()` is called for the main menu. It is not supposed to
-appear before the player confirms the title screen.
-
-Popup copy currently says:
-
-- `策划大人，开发环境已经就位。`
-- `我是大肥鱼，血管已接通，规则已咬开。`
-- `敌人正在磨牙，新武器也准备好了第一口惊喜。`
-- Signed as `大肥鱼，负责挨刀与报信`.
-
-## Known issue that must be fixed next
-
-The user reports that moving the mouse on the “press any button to start” screen
-is incorrectly treated as confirmation and enters the main menu.
-
-An attempted fix inserted an early guard at the beginning of
-`MainMenuController.StartInput()` using:
-
-- `RewiredGameplayInputSource.GetAnyButtonDownExcludingMouse(null)`
-- `UnityEngine.Input.anyKeyDown`
-
-That attempted change was rolled back because the user then reported that the
-main menu contained no buttons. The current `v0.0.1` source does not contain
-that guard. Do not re-apply it unchanged.
-
-Other unresolved input concern:
-
-- Control prompts can display controller glyphs while the user is in Steam
-  keyboard/mouse mode. Active-device switching and prompt refresh must be
-  verified and fixed through the game's input/UINavigator systems.
-
-## Recommended next debugging path
-
-1. Reproduce from Steam with BepInEx cache cleared.
-2. Read `BepInEx\LogOutput.log` and the Unity `Player.log`.
-3. Find the actual source that invokes `MainMenuController.StartInput()`.
-   It is likely a serialized UnityEvent, animator event, or title-screen UI
-   component rather than a direct managed call.
-4. Prevent mouse movement from raising that event, or reject it before any
-   menu state is changed. Preserve the normal `Show(true)` path so all main-menu
-   buttons are created and populated.
-5. Do not add an early `ret` inside `StartInput()` unless the menu can still
-   complete initialization. The previous attempt demonstrated this failure.
-6. Test all required paths before declaring the issue fixed:
-   - Mouse movement only: remains on title screen.
-   - Mouse left click: enters the main menu.
-   - Keyboard key: enters the main menu.
-   - Controller button: enters the main menu.
-   - Main menu buttons are visible and navigable with both input types.
-   - Welcome popup appears only after the main menu appears.
-   - Popup can be confirmed with keyboard/mouse and controller.
-
-## Verification state
-
-- Release build for `v0.0.1`: 0 warnings, 0 errors.
-- BepInEx and Harmony load successfully.
-- Startup patcher is recognized by BepInEx.
-- Earlier builds successfully reached the main menu and displayed the native
-  welcome popup.
-- The current release is not fully accepted by the designer because of the
-  mouse-movement confirmation bug.
-- Automated synthetic key/mouse events are unreliable in this Unity/Rewired
-  game. Prefer real user verification or test at the specific game event source.
-
-Useful runtime checks:
+- 分支 `main`；origin/main 仍为 `fb6723e`，v0.1.0 发布提交和标签尚未推送。
+- 插件/patcher、测试房、七武器源码、任务、工具和验证记录均进入 v0.1.0
+  发布提交；本次未 reset/checkout。
+- 游戏根目录：`D:\Steam\steamapps\common\Cult of the Lamb`
+- Git 仓库：`D:\Steam\steamapps\common\Cult of the Lamb\ModDev`
+- Unity 日志：
+  `C:\Users\lenovo\AppData\LocalLow\Massive Monster\Cult Of The Lamb\Player.log`
 
 ```powershell
-Get-Content "BepInEx\LogOutput.log" -Tail 200
+cd "D:\Steam\steamapps\common\Cult of the Lamb\ModDev"
+git status --short --branch
+.\build.ps1 -Configuration Release
 ```
 
-Look for:
+## 硬性禁止
 
-- `Loaded ... patcher method ... from [3BMod.StartupPatcher]`
-- `3BMod bypassed startup intros and queued the post-input welcome popup.`
-- `Main Menu Controller_SHOWN`
-- `Confirmation Menu(Clone)_SHOWN`
-- `InvalidProgramException`
-- `NullReferenceException` in `SkeletonAnimationLODGlobalManager.Update()`
-  (this appears frequently in normal game logs and may be unrelated)
-
-## Git state
-
-- Repository root: `D:\Steam\steamapps\common\Cult of the Lamb\ModDev`
-- Branch: `main`
-- Release commit: `c06e91b` (`Release v0.0.1`)
-- Annotated tag: `v0.0.1` (tag object `d695bbf`)
-- Remote: none configured
-- Push/upload is intentionally paused by the designer.
-- Working tree contains an uncommitted modification to `ModDev\AGENTS.md` for
-  the new context-handoff rule.
-- This `HANDOFF.md` file will also be untracked until a later commit.
-- Do not push or create a remote repository until the designer explicitly
-  resumes that task and provides the target repository.
-
-## Continuation instruction for the new conversation
-
-Continue from `BloodyBattleBalance v0.0.1`. Read this document and both
-`AGENTS.md` files first. The next immediate task is to diagnose and correctly
-fix mouse movement being treated as confirmation on the title screen without
-breaking main-menu population or dual-input support. Git upload remains paused.
+- 未经策划指定不启动或操作游戏进行测试。
+- 无授权不调查标题页“移动鼠标进入主菜单”，不恢复旧 input guard。
+- 无授权不修改 TortoiseGit 图标或注册表。
+- 不恢复旧假人碰撞、`OnTriggerEnter2D` 或全局 `Health.DealDamage` 猜测方案。
+- 不在 `Health.DealDamage` 上做正式平衡的全局宽范围伤害倍率。
+- Boss 与小 Boss 不作为可硬直控制的普通小怪。
