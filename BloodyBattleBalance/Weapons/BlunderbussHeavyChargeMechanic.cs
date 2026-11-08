@@ -65,7 +65,8 @@ namespace BloodyBattleBalance.Weapons
 
         internal static void ResetAimingScale(PlayerWeapon weapon)
         {
-            if (weapon == null ||
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                weapon == null ||
                 !IsBlunderbussWeapon(weapon.playerFarming))
             {
                 return;
@@ -82,6 +83,12 @@ namespace BloodyBattleBalance.Weapons
             }
 
             var state = ShotStates.GetOrCreateValue(weapon);
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled)
+            {
+                state.Active = false;
+                return;
+            }
+
             state.Active = heavy;
             state.Refunded = false;
             state.StartedAt = Time.realtimeSinceStartup;
@@ -103,7 +110,8 @@ namespace BloodyBattleBalance.Weapons
             }
 
             var state = ShotStates.GetOrCreateValue(weapon);
-            if (!succeeded)
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                !succeeded)
             {
                 state.Active = false;
                 return;
@@ -130,9 +138,10 @@ namespace BloodyBattleBalance.Weapons
         internal static float GetScaledHeavyDamage(PlayerWeapon weapon)
         {
             var nativeDamage = PlayerWeapon.HeavyBlunderbussDamage;
-            if (weapon == null)
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                weapon == null)
             {
-                return nativeDamage * MinimumDamageMultiplier;
+                return nativeDamage;
             }
 
             var scale = Mathf.Clamp(
@@ -197,7 +206,8 @@ namespace BloodyBattleBalance.Weapons
             Swipe swipe,
             Collider2D collider)
         {
-            if (swipe == null ||
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                swipe == null ||
                 collider == null ||
                 !IsHeavyBlunderbussSwipe(swipe))
             {
@@ -238,7 +248,8 @@ namespace BloodyBattleBalance.Weapons
         {
             if (weapon == null ||
                 target == null ||
-                attackType != Health.AttackTypes.Heavy)
+                attackType != Health.AttackTypes.Heavy ||
+                !GameModes.BloodyBattleDifficulty.IsEnabled)
             {
                 return;
             }
@@ -413,6 +424,39 @@ namespace BloodyBattleBalance.Weapons
                 ? Mathf.Clamp01(progress / duration)
                 : 0f;
         }
+
+        internal static float ResolveHeavyTimeScale(float nativeScale)
+        {
+            return GameModes.BloodyBattleDifficulty.IsEnabled &&
+                   Mathf.Approximately(nativeScale, 0.4f)
+                ? 1f
+                : nativeScale;
+        }
+
+        internal static void SetDifficultyEnabled(bool enabled)
+        {
+            if (enabled || PlayerFarming.players == null)
+            {
+                return;
+            }
+
+            foreach (var player in PlayerFarming.players)
+            {
+                var weapon = player != null
+                    ? player.playerWeapon
+                    : null;
+                ShotState state;
+                if (weapon == null ||
+                    !ShotStates.TryGetValue(weapon, out state))
+                {
+                    continue;
+                }
+
+                state.Active = false;
+                state.Refunded = true;
+                state.AttackTarget = null;
+            }
+        }
     }
 
     [HarmonyPatch(typeof(PlayerWeapon), "DoAttackRoutine")]
@@ -554,7 +598,20 @@ namespace BloodyBattleBalance.Weapons
                     previous.operand is float value &&
                     Mathf.Approximately(value, 0.4f))
                 {
-                    previous.operand = 1f;
+                    var resolve = AccessTools.Method(
+                        typeof(BlunderbussHeavyChargeMechanic),
+                        nameof(
+                            BlunderbussHeavyChargeMechanic
+                                .ResolveHeavyTimeScale));
+                    var loadNativeScale = new CodeInstruction(
+                        OpCodes.Ldc_R4,
+                        value);
+                    loadNativeScale.labels.AddRange(previous.labels);
+                    list[i - 1] = loadNativeScale;
+                    list.Insert(
+                        i,
+                        new CodeInstruction(OpCodes.Call, resolve));
+                    i++;
                 }
             }
 

@@ -13,7 +13,7 @@ namespace BloodyBattleBalance
     {
         public const string PluginGuid = "local.cultofthelamb.bloodybattlebalance";
         public const string PluginName = "Bloody Battle Balance (3BMod)";
-        public const string PluginVersion = "0.1.0";
+        public const string PluginVersion = "0.2.0";
 
         internal static ManualLogSource Log;
         private static Harmony runtimeHarmony;
@@ -56,11 +56,38 @@ namespace BloodyBattleBalance
                 TestRoom.TestRoomBlunderAmmoPatch.Apply(runtimeHarmony);
                 TestRoom.TestRoomThrownAxePatch.Apply(runtimeHarmony);
                 TestRoom.TestRoomThrownDaggerPatch.Apply(runtimeHarmony);
+                GameModes.BloodyBattleDifficulty.Initialize();
+                Enemies.EnemyArcherCooldownDodge.Initialize();
+                Enemies.EnemyArcherRoomCoordinator.Initialize();
+                Enemies.EnemyBatChargeDistanceMechanic.Initialize();
+                Enemies.EnemyForestMedicSpiritLinkMechanic.Initialize();
+                Enemies.EnemyForestSummonerVolleyMechanic.Initialize();
+                Enemies.EnemyHopperBigJumpShotMechanic.Initialize();
+                Enemies.EnemyHopperBigTargetPursuitMechanic.Initialize();
+                Enemies.EnemyHopperBurpVolleyMechanic.Initialize();
+                Enemies.EnemyHopperJumpMechanic.Initialize();
+                Enemies.EnemyHopperMortarMechanic.Initialize();
+                Enemies.EnemyScuttleSwiperDashMechanic.Initialize();
+                Enemies.EnemySimpleGuardianCombatMechanic.Initialize();
+                Enemies.EnemySpiderBigDashBulletMechanic.Initialize();
+                Enemies.EnemySpiderDashMechanic.Initialize();
+                Enemies.EnemySpiderEggDeathChainMechanic.Initialize();
+                Enemies.EnemySpiderJumpBombRingMechanic.Initialize();
+                Enemies.EnemySpiderJumpLandingShotMechanic.Initialize();
+                Enemies.EnemySpiderJumpTimingMechanic.Initialize();
+                Enemies.EnemySpiderPoisonMortarMechanic.Initialize();
+                Enemies.EnemySpiderShooterDistanceMechanic.Initialize();
+                Enemies.EnemySpiderShooterSafeParentMechanic.Initialize();
+                Enemies.EnemySwordsmanRoomCoordinator.Initialize();
                 Weapons.BlunderbussHeavyChargeMechanic
                     .LogCurveCheckpoints();
+                Weapons.HammerHeavy360DamageMechanic.Initialize();
             }
             catch (Exception exception)
             {
+                runtimeHarmony?.UnpatchSelf();
+                runtimeHarmony = null;
+                isInitialized = false;
                 Log?.LogError($"Could not install runtime patches: {exception}");
                 Debug.LogException(exception);
                 return;
@@ -85,6 +112,8 @@ namespace BloodyBattleBalance
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            GameModes.BloodyBattleDifficulty.RefreshState(
+                $"scene loaded: {scene.name}");
             if (scene.name == "Main Menu")
             {
                 TestRoom.TestRoomController.Initialize();
@@ -94,6 +123,26 @@ namespace BloodyBattleBalance
         private void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            Weapons.HammerHeavy360DamageMechanic.SetDifficultyEnabled(false);
+            Enemies.EnemySwordsmanRoomCoordinator.Shutdown();
+            Enemies.EnemySpiderShooterDistanceMechanic.Shutdown();
+            Enemies.EnemySpiderJumpLandingShotMechanic.Shutdown();
+            Enemies.EnemySpiderJumpBombRingMechanic.Shutdown();
+            Enemies.EnemySpiderJumpTimingMechanic.Shutdown();
+            Enemies.EnemySpiderPoisonMortarMechanic.Shutdown();
+            Enemies.EnemySpiderEggDeathChainMechanic.Shutdown();
+            Enemies.EnemySpiderDashMechanic.Shutdown();
+            Enemies.EnemySpiderBigDashBulletMechanic.Shutdown();
+            Enemies.EnemySimpleGuardianCombatMechanic.Shutdown();
+            Enemies.EnemyForestMedicSpiritLinkMechanic.Shutdown();
+            Enemies.EnemyForestSummonerVolleyMechanic.Shutdown();
+            Enemies.EnemyHopperBigJumpShotMechanic.Shutdown();
+            Enemies.EnemyHopperBigTargetPursuitMechanic.Shutdown();
+            Enemies.EnemyHopperBurpVolleyMechanic.Shutdown();
+            Enemies.EnemyHopperJumpMechanic.Shutdown();
+            Enemies.EnemyHopperMortarMechanic.Shutdown();
+            Enemies.EnemyArcherRoomCoordinator.Shutdown();
+            Enemies.EnemyArcherCooldownDodge.Shutdown();
             runtimeHarmony?.UnpatchSelf();
             runtimeHarmony = null;
             isInitialized = false;

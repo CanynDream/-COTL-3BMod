@@ -7,9 +7,9 @@
     <OutputType>Library</OutputType>
     <RootNamespace>BloodyBattleBalance</RootNamespace>
     <AssemblyName>BloodyBattleBalance</AssemblyName>
-    <Version>0.1.0</Version>
-    <AssemblyVersion>0.1.0.0</AssemblyVersion>
-    <FileVersion>0.1.0.0</FileVersion>
+    <Version>0.2.0</Version>
+    <AssemblyVersion>0.2.0.0</AssemblyVersion>
+    <FileVersion>0.2.0.0</FileVersion>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <LangVersion>latest</LangVersion>
@@ -80,6 +80,10 @@
       <HintPath>$(ManagedDir)\UnityEngine.InputLegacyModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>$(ManagedDir)\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.UI">
       <HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath>
       <Private>false</Private>
@@ -130,6 +134,36 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Plugin.cs" />
     <Compile Include="HarmonySmokeTest.cs" />
+    <Compile Include="GameModes\BloodyBattleDifficulty.cs" />
+    <Compile Include="GameModes\BloodyBattleDifficultySelectorPatch.cs" />
+    <Compile Include="Enemies\EnemyArcherPredictiveAim.cs" />
+    <Compile Include="Enemies\EnemyArcherCooldownDodge.cs" />
+    <Compile Include="Enemies\EnemyArcherRoomCoordinator.cs" />
+    <Compile Include="Enemies\EnemyArcherMovementWatchdog.cs" />
+    <Compile Include="Enemies\EnemyBatChargeDistanceMechanic.cs" />
+    <Compile Include="Enemies\EnemyHopperBigJumpShotMechanic.cs" />
+    <Compile Include="Enemies\EnemyHopperBigTargetPursuitMechanic.cs" />
+    <Compile Include="Enemies\EnemyHopperBurpVolleyMechanic.cs" />
+    <Compile Include="Enemies\EnemyHopperJumpMechanic.cs" />
+    <Compile Include="Enemies\EnemyHopperMortarMechanic.cs" />
+    <Compile Include="Enemies\EnemyForestMedicSpiritLinkDisplay.cs" />
+    <Compile Include="Enemies\EnemyForestMedicHealLogObserver.cs" />
+    <Compile Include="Enemies\EnemyForestMedicSpiritLinkMechanic.cs" />
+    <Compile Include="Enemies\EnemyForestSummonerVolleyMechanic.cs" />
+    <Compile Include="Enemies\EnemyScuttleSwiperDashMechanic.cs" />
+    <Compile Include="Enemies\EnemySimpleGuardianCombatMechanic.cs" />
+    <Compile Include="Enemies\EnemySpiderBigDashBulletMechanic.cs" />
+    <Compile Include="Enemies\EnemySpiderDashMechanic.cs" />
+    <Compile Include="Enemies\EnemySpiderEggDeathChainMechanic.cs" />
+    <Compile Include="Enemies\EnemySpiderEggHatchCountdownDisplay.cs" />
+    <Compile Include="Enemies\EnemySpiderJumpBombRingMechanic.cs" />
+    <Compile Include="Enemies\EnemySpiderJumpLandingShotMechanic.cs" />
+    <Compile Include="Enemies\EnemySpiderJumpTimingMechanic.cs" />
+    <Compile Include="Enemies\EnemySpiderPoisonMortarMechanic.cs" />
+    <Compile Include="Enemies\EnemySpiderShooterDistanceMechanic.cs" />
+    <Compile Include="Enemies\EnemySpiderShooterSafeParentMechanic.cs" />
+    <Compile Include="Enemies\EnemySwordsmanRoomCoordinator.cs" />
+    <Compile Include="TestRoom\EnemySpawnCatalog.cs" />
     <Compile Include="Weapons\BlunderbussEmptyFirePatch.cs" />
     <Compile Include="Weapons\BlunderbussAmmoRecoveryPatch.cs" />
     <Compile Include="Weapons\BlunderbussFullChargeCue.cs" />
@@ -141,14 +175,22 @@
     <Compile Include="Weapons\DaggerBleedMechanic.cs" />
     <Compile Include="Weapons\GauntletHeavyDamageRamp.cs" />
     <Compile Include="Weapons\GauntletHeavyHitRecoilPatch.cs" />
+    <Compile Include="Weapons\HammerHeavy360DamageMechanic.cs" />
     <Compile Include="Weapons\HammerHeavyMovementMechanic.cs" />
     <Compile Include="Weapons\HammerHeavyInstantKillMechanic.cs" />
     <Compile Include="Weapons\SwordHeavyAttackMechanic.cs" />
     <Compile Include="Weapons\ThrownAxeEnemyBulletDestroyer.cs" />
     <Compile Include="TestRoom\TestRoomController.cs" />
+    <Compile Include="TestRoom\TestRoomDirectPathingPatch.cs" />
+    <Compile Include="TestRoom\DvdBarrierEyeGroup.cs" />
+    <Compile Include="TestRoom\DvdBarrierLaserDamagePatch.cs" />
+    <Compile Include="TestRoom\TestRoomSpawnConsole.cs" />
+    <Compile Include="TestRoom\TestRoomSpawnPlacementGuard.cs" />
+    <Compile Include="TestRoom\TestRoomTemporaryBiomeGenerator.cs" />
     <Compile Include="TestRoom\TestRoomAlwaysCriticalPatch.cs" />
     <Compile Include="TestRoom\TestRoomBlunderAmmoPatch.cs" />
     <Compile Include="TestRoom\TestRoomCheatMenu.cs" />
+    <Compile Include="TestRoom\TestRoomCollectionMenus.cs" />
     <Compile Include="TestRoom\TestRoomGameplayPatches.cs" />
     <Compile Include="TestRoom\TestRoomThrownDaggerPatch.cs" />
     <Compile Include="TestRoom\TestRoomThrownAxePatch.cs" />

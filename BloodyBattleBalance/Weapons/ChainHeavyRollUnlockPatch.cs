@@ -16,7 +16,8 @@ namespace BloodyBattleBalance.Weapons
 
         internal static bool ShouldUnlockRoll(PlayerFarming player)
         {
-            if (player == null ||
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                player == null ||
                 player.playerController == null ||
                 player.playerWeapon == null ||
                 player.state == null ||
@@ -32,7 +33,8 @@ namespace BloodyBattleBalance.Weapons
 
         internal static bool IsChainHeavyInvulnerable(PlayerFarming player)
         {
-            return player != null &&
+            return GameModes.BloodyBattleDifficulty.IsEnabled &&
+                   player != null &&
                    player.playerController != null &&
                    player.state != null &&
                    player.state.CURRENT_STATE ==
@@ -83,6 +85,11 @@ namespace BloodyBattleBalance.Weapons
                 PlayerFarming __instance,
                 bool __result)
             {
+                if (!GameModes.BloodyBattleDifficulty.IsEnabled)
+                {
+                    return;
+                }
+
                 if (IsChainHeavyInvulnerable(__instance))
                 {
                     if (__instance.DodgeQueued)

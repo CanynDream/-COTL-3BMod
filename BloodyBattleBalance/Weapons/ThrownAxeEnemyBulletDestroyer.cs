@@ -9,7 +9,8 @@ namespace BloodyBattleBalance.Weapons
     {
         private static void Postfix(ThrownAxe __instance)
         {
-            if (__instance == null)
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                __instance == null)
             {
                 return;
             }
@@ -68,6 +69,14 @@ namespace BloodyBattleBalance.Weapons
             }
 
             var currentPosition = axe.transform.position;
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled)
+            {
+                previousPosition = currentPosition;
+                previousProjectilePositions.Clear();
+                currentProjectilePositions.Clear();
+                return;
+            }
+
             processedThisFrame.Clear();
 
             SweepRegisteredProjectiles(previousPosition, currentPosition);

@@ -15,7 +15,7 @@ namespace BloodyBattleBalance.StartupPatcher
     [BepInPlugin(
         "local.cultofthelamb.bloodybattlebalance.startuppatcher",
         "3BMod Startup Patcher",
-        "0.1.0")]
+        "0.2.0")]
     public static class StartupPatcher
     {
         public static Action StartTestRoomCallback;

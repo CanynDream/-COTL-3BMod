@@ -68,3 +68,27 @@ This is a permanent baseline requirement, not an optional compatibility layer.
   recent matching entries, and preserve complete raw logs or screenshots as
   local artifacts instead of pasting them into context.
 - Do not omit unresolved risks or claim unfinished verification as complete.
+
+## Agent skills
+
+### Engineering workflow
+
+Use the installed `mattpocock-skills` for feature alignment, hard-bug diagnosis,
+architecture design, implementation review, and context handoff. Read
+`docs/agents/engineering-workflow.md` when starting or resuming 3BMod work.
+The project rules above override generic skill defaults.
+
+### Issue tracker
+
+Independently verifiable work is tracked as local Markdown under `TASKS/`. See
+`docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the canonical roles mapped in `docs/agents/triage-labels.md`; keep the
+free-form `状态：` line for concrete task evidence.
+
+### Domain docs
+
+Single-context domain language lives in `GLOSSARY.md`; durable designer
+decisions remain in `DECISIONS.md`. See `docs/agents/domain.md`.

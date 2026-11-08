@@ -19,6 +19,8 @@ namespace BloodyBattleBalance.Weapons
             internal bool PulseApplied;
             internal float TriggeredAt;
             internal Color TargetColor;
+            internal Vector3 BaseScale;
+            internal bool HasBaseScale;
         }
 
         private static readonly ConditionalWeakTable<
@@ -34,6 +36,7 @@ namespace BloodyBattleBalance.Weapons
             }
 
             var state = CueStates.GetOrCreateValue(chargeBar);
+            RestorePulse(chargeBar, state);
             state.Triggered = false;
             state.PulseApplied = false;
             state.TriggeredAt = 0f;
@@ -43,7 +46,8 @@ namespace BloodyBattleBalance.Weapons
             CurseChargeBar chargeBar,
             Vector3 scale)
         {
-            if (chargeBar == null ||
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                chargeBar == null ||
                 chargeBar.AimingRecticule == null)
             {
                 return;
@@ -114,6 +118,9 @@ namespace BloodyBattleBalance.Weapons
                 chargeBar.ProjectileChargeTarget != null
                     ? chargeBar.ProjectileChargeTarget.color
                     : Color.white;
+            state.BaseScale =
+                chargeBar.AimingRecticule.transform.localScale;
+            state.HasBaseScale = true;
 
             if (AudioManager.Instance != null)
             {
@@ -137,6 +144,62 @@ namespace BloodyBattleBalance.Weapons
                 "3BMod blunderbuss full-charge lock cue fired: " +
                 $"player={player.name}, scale=" +
                 $"{MaximumAimingScale:F1}.");
+        }
+
+        internal static void SetDifficultyEnabled(bool enabled)
+        {
+            if (enabled || PlayerFarming.players == null)
+            {
+                return;
+            }
+
+            foreach (var player in PlayerFarming.players)
+            {
+                if (player == null || player.HeavyChargeBars == null)
+                {
+                    continue;
+                }
+
+                foreach (var chargeBar in player.HeavyChargeBars)
+                {
+                    if (chargeBar == null)
+                    {
+                        continue;
+                    }
+
+                    CueState state;
+                    if (CueStates.TryGetValue(chargeBar, out state))
+                    {
+                        RestorePulse(chargeBar, state);
+                        state.Triggered = false;
+                        state.TriggeredAt = 0f;
+                    }
+                }
+            }
+        }
+
+        private static void RestorePulse(
+            CurseChargeBar chargeBar,
+            CueState state)
+        {
+            if (chargeBar.AimingRecticule != null)
+            {
+                if (state.HasBaseScale)
+                {
+                    chargeBar.AimingRecticule.transform.localScale =
+                        state.BaseScale;
+                }
+            }
+
+            if (chargeBar.ProjectileChargeTarget != null &&
+                state.PulseApplied)
+            {
+                chargeBar.ProjectileChargeTarget.color =
+                    state.TargetColor;
+            }
+
+            state.PulseApplied = false;
+            state.HasBaseScale = false;
         }
 
         private static PlayerFarming FindPlayer(

@@ -32,7 +32,8 @@ namespace BloodyBattleBalance.Weapons
         internal static bool HasHitEnemy(PlayerFarming player)
         {
             HitState state;
-            return player != null &&
+            return GameModes.BloodyBattleDifficulty.IsEnabled &&
+                   player != null &&
                    HitStates.TryGetValue(player, out state) &&
                    state.HitEnemy;
         }
@@ -41,7 +42,9 @@ namespace BloodyBattleBalance.Weapons
             Health target,
             GameObject attacker)
         {
-            if (target == null || attacker == null)
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                target == null ||
+                attacker == null)
             {
                 return;
             }
@@ -67,6 +70,24 @@ namespace BloodyBattleBalance.Weapons
             Plugin.Log?.LogInfo(
                 "3BMod chain-heavy enemy-hit gate opened: " +
                 $"target={target.name}, team={target.team}.");
+        }
+
+        internal static void SetDifficultyEnabled(bool enabled)
+        {
+            if (enabled || PlayerFarming.players == null)
+            {
+                return;
+            }
+
+            foreach (var player in PlayerFarming.players)
+            {
+                HitState state;
+                if (player != null &&
+                    HitStates.TryGetValue(player, out state))
+                {
+                    state.HitEnemy = false;
+                }
+            }
         }
 
         private static bool IsChainWeapon(PlayerFarming player)

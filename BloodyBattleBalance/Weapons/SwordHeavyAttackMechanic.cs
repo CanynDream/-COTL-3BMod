@@ -17,6 +17,9 @@ namespace BloodyBattleBalance.Weapons
         }
 
         private const float CriticalVisualMinimumDuration = 0.5f;
+        private const float NativeCriticalDamageMultiplier = 3f;
+        private const float NativeCriticalDamageApplications = 2f;
+        private const float SpecialCriticalTotalMultiplier = 2f;
         private static readonly ConditionalWeakTable<PlayerWeapon, ChargeState>
             ChargeStates =
                 new ConditionalWeakTable<PlayerWeapon, ChargeState>();
@@ -36,7 +39,8 @@ namespace BloodyBattleBalance.Weapons
 
         internal static void BeginSwordHeavyCharge(PlayerWeapon weapon)
         {
-            if (!IsSword(weapon != null ? weapon.playerFarming : null))
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                !IsSword(weapon != null ? weapon.playerFarming : null))
             {
                 return;
             }
@@ -50,7 +54,8 @@ namespace BloodyBattleBalance.Weapons
 
         internal static bool IsChargingSwordHeavy(PlayerWeapon weapon)
         {
-            return weapon != null &&
+            return GameModes.BloodyBattleDifficulty.IsEnabled &&
+                   weapon != null &&
                    weapon.DoingHeavyAttack &&
                    IsSword(weapon.playerFarming);
         }
@@ -88,7 +93,8 @@ namespace BloodyBattleBalance.Weapons
 
         internal static bool IsSwordHeavySwipe(Swipe swipe)
         {
-            if (swipe == null ||
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                swipe == null ||
                 swipe.Origin == null ||
                 SwipeAttackType(swipe) != Health.AttackTypes.Heavy)
             {
@@ -99,9 +105,16 @@ namespace BloodyBattleBalance.Weapons
             return IsSword(player);
         }
 
-        internal static void ForceCritical(Swipe swipe)
+        internal static float ApplySpecialCritical(Swipe swipe)
         {
+            var normalHeavyDamage = swipe.Damage;
+            swipe.Damage =
+                normalHeavyDamage *
+                (SpecialCriticalTotalMultiplier /
+                 (NativeCriticalDamageMultiplier *
+                  NativeCriticalDamageApplications));
             SwipeCritChance(swipe) = 1f;
+            return normalHeavyDamage;
         }
 
         internal static void RecordBlockedEnemyMelee(PlayerWeapon weapon)
@@ -137,6 +150,13 @@ namespace BloodyBattleBalance.Weapons
                 !ChargeStates.TryGetValue(weapon, out state) ||
                 !state.CriticalVisualActive)
             {
+                return;
+            }
+
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled)
+            {
+                ClearCriticalVisual(weapon, state);
+                state.BlockedEnemyMelee = false;
                 return;
             }
 
@@ -232,6 +252,31 @@ namespace BloodyBattleBalance.Weapons
 
             criticalTimer.UpdateCharging(1f);
         }
+
+        internal static void SetDifficultyEnabled(bool enabled)
+        {
+            if (enabled || PlayerFarming.players == null)
+            {
+                return;
+            }
+
+            foreach (var player in PlayerFarming.players)
+            {
+                var weapon = player != null
+                    ? player.playerWeapon
+                    : null;
+                ChargeState state;
+                if (weapon == null ||
+                    !ChargeStates.TryGetValue(weapon, out state))
+                {
+                    continue;
+                }
+
+                ClearCriticalVisual(weapon, state);
+                state.BlockedEnemyMelee = false;
+                state.CriticalSoundPlayed = false;
+            }
+        }
     }
 
     [HarmonyPatch(typeof(PlayerWeapon), "DoAttackRoutine")]
@@ -309,11 +354,13 @@ namespace BloodyBattleBalance.Weapons
                 return;
             }
 
-            SwordHeavyAttackMechanic.ForceCritical(__instance);
+            var normalHeavyDamage =
+                SwordHeavyAttackMechanic.ApplySpecialCritical(__instance);
             Debug.Log(
-                "3BMod sword heavy swipe forced to critical after immune " +
-                $"melee hit: " +
-                $"damage={__instance.Damage:F2}.");
+                "3BMod sword heavy swipe forced to special critical after " +
+                $"immune melee hit: normalHeavyDamage={normalHeavyDamage:F2}, " +
+                $"swipeDamage={__instance.Damage:F2}, expectedTotalDamage=" +
+                $"{normalHeavyDamage * 2f:F2}.");
         }
     }
 }

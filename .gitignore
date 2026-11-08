@@ -9,3 +9,5 @@ Tools/AssetRipper/
 Tools/python-unitypy/
 ThirdParty/COTL_API/
 .test-captures/
+.scratch/
+~$*

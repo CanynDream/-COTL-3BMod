@@ -50,7 +50,9 @@ namespace BloodyBattleBalance.Weapons
             float originalHeavyDamage,
             PlayerFarming player)
         {
-            if (targetHealth == null || player == null)
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                targetHealth == null ||
+                player == null)
             {
                 return;
             }
@@ -133,7 +135,9 @@ namespace BloodyBattleBalance.Weapons
             }
 
             bloodDripLoadRoutine = null;
-            if (!active || visualRoot == null)
+            if (!active ||
+                !GameModes.BloodyBattleDifficulty.IsEnabled ||
+                visualRoot == null)
             {
                 ReleaseBloodDripAsset();
                 yield break;
@@ -316,6 +320,12 @@ namespace BloodyBattleBalance.Weapons
                 return;
             }
 
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled)
+            {
+                Clear("Bloody Battle difficulty disabled");
+                return;
+            }
+
             var now = Time.time;
             SettleDueTicks(now);
             if (active && now >= expiresAt - ExpiryEpsilon)
@@ -359,14 +369,10 @@ namespace BloodyBattleBalance.Weapons
                     return;
                 }
 
-                var dealt = targetHealth.DealDamage(
+                var dealt = DaggerBleedMechanic.DealTickDamage(
+                    targetHealth,
                     damage,
-                    attacker,
-                    targetHealth.transform.position,
-                    false,
-                    Health.AttackTypes.NoReaction,
-                    true,
-                    Health.AttackFlags.DoesntChargeRelics);
+                    attacker);
                 Debug.Log(
                     "3BMod dagger bleed tick: " +
                     $"target={targetHealth.name}, " +

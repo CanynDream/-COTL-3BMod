@@ -39,7 +39,8 @@ namespace BloodyBattleBalance.TestRoom
         private static void Prefix(out SpawnContext __state)
         {
             __state = null;
-            if (!TestRoomController.IsInTestRoom)
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                !TestRoomController.IsInTestRoom)
             {
                 return;
             }
@@ -65,7 +66,9 @@ namespace BloodyBattleBalance.TestRoom
 
             var placeholder = new GameObject("3BMod Temporary Axe Biome Generator");
             placeholder.SetActive(false);
+            placeholder.AddComponent<TestRoomTemporaryBiomeGenerator>();
             var generator = placeholder.AddComponent<BiomeGenerator>();
+            TemporaryBiomeGeneratorRegistry.Mark(generator);
             generator.DungeonLocation = FollowerLocation.None;
             generator.CurrentRoom = new BiomeRoom(
                 0,

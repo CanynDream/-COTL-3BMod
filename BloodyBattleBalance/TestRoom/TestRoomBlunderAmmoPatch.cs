@@ -40,7 +40,9 @@ namespace BloodyBattleBalance.TestRoom
         private static void Prefix(out InitializationContext __state)
         {
             __state = null;
-            if (!TestRoomController.IsInTestRoom || BiomeGenerator.Instance != null)
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                !TestRoomController.IsInTestRoom ||
+                BiomeGenerator.Instance != null)
             {
                 return;
             }

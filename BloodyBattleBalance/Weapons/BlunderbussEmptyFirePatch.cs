@@ -8,6 +8,53 @@ using UnityEngine;
 
 namespace BloodyBattleBalance.Weapons
 {
+    internal static class BlunderbussEmptyFireRecoilMechanic
+    {
+        internal static void ApplyHeavyRecoilIfAmmoAvailable(
+            UnitObject unit,
+            float angle,
+            float knockbackModifier,
+            float duration,
+            bool appendForce)
+        {
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled)
+            {
+                unit.DoKnockBack(
+                    angle,
+                    knockbackModifier,
+                    duration,
+                    appendForce);
+                return;
+            }
+
+            var player = unit != null
+                ? unit.GetComponent<PlayerFarming>()
+                : null;
+            if (player == null && unit != null)
+            {
+                player = unit.GetComponentInParent<PlayerFarming>();
+            }
+            var ammo = player != null &&
+                       player.playerWeapon != null
+                ? player.playerWeapon.blunderAmmo
+                : null;
+            if (ammo != null && ammo.blunderAmmo > 0f)
+            {
+                unit.DoKnockBack(
+                    angle,
+                    knockbackModifier,
+                    duration,
+                    appendForce);
+                return;
+            }
+
+            Debug.Log(
+                "3BMod suppressed empty blunderbuss-heavy recoil: " +
+                $"ammo={(ammo != null ? ammo.blunderAmmo : 0f):F0}, " +
+                $"knockback={knockbackModifier:F2}, duration={duration:F2}s.");
+        }
+    }
+
     [HarmonyPatch(typeof(BlunderAmmo), nameof(BlunderAmmo.JamBlunderbuss))]
     internal static class BlunderbussEmptyFireRecoveryPatch
     {
@@ -30,7 +77,8 @@ namespace BloodyBattleBalance.Weapons
             BlunderAmmo __instance,
             out float __state)
         {
-            __state = __instance != null
+            __state = __instance != null &&
+                      GameModes.BloodyBattleDifficulty.IsEnabled
                 ? RechargeProgress(__instance)
                 : 0f;
         }
@@ -38,7 +86,8 @@ namespace BloodyBattleBalance.Weapons
         [HarmonyPostfix]
         private static void Postfix(BlunderAmmo __instance, float __state)
         {
-            if (__instance == null)
+            if (__instance == null ||
+                !GameModes.BloodyBattleDifficulty.IsEnabled)
             {
                 return;
             }
@@ -82,6 +131,12 @@ namespace BloodyBattleBalance.Weapons
             BlunderAmmo __instance,
             out float __state)
         {
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled)
+            {
+                __state = 0f;
+                return;
+            }
+
             __state = __instance != null
                 ? JamRemaining(__instance)
                 : 0f;
@@ -97,7 +152,9 @@ namespace BloodyBattleBalance.Weapons
             BlunderAmmo __instance,
             float __state)
         {
-            if (__instance == null || __state <= 0f)
+            if (__instance == null ||
+                __state <= 0f ||
+                !GameModes.BloodyBattleDifficulty.IsEnabled)
             {
                 return;
             }
@@ -122,7 +179,8 @@ namespace BloodyBattleBalance.Weapons
             bool __result,
             bool heavy)
         {
-            if (__instance == null)
+            if (__instance == null ||
+                !GameModes.BloodyBattleDifficulty.IsEnabled)
             {
                 return;
             }
@@ -153,6 +211,11 @@ namespace BloodyBattleBalance.Weapons
 
         internal static float GetHeavyAttackWait(PlayerWeapon weapon)
         {
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled)
+            {
+                return 0.55f;
+            }
+
             StrongBox<bool> state;
             if (weapon != null &&
                 HeavyEmptyStates.TryGetValue(weapon, out state) &&
@@ -163,6 +226,35 @@ namespace BloodyBattleBalance.Weapons
             }
 
             return 0.55f;
+        }
+
+        internal static void SetDifficultyEnabled(bool enabled)
+        {
+            if (enabled || PlayerFarming.players == null)
+            {
+                return;
+            }
+
+            foreach (var player in PlayerFarming.players)
+            {
+                var weapon = player != null
+                    ? player.playerWeapon
+                    : null;
+                StrongBox<bool> state;
+                if (weapon != null &&
+                    HeavyEmptyStates.TryGetValue(weapon, out state))
+                {
+                    var track = weapon.skeletonAnimation != null
+                        ? weapon.skeletonAnimation
+                            .AnimationState.GetCurrent(0)
+                        : null;
+                    if (track != null)
+                    {
+                        track.TimeScale = 1f;
+                    }
+                    state.Value = false;
+                }
+            }
         }
     }
 
@@ -200,6 +292,62 @@ namespace BloodyBattleBalance.Weapons
                     resolve.labels.AddRange(instruction.labels);
                     yield return resolve;
                     yield return new CodeInstruction(OpCodes.Call, resolveWait);
+                    replaced = true;
+                    continue;
+                }
+
+                yield return instruction;
+            }
+        }
+    }
+
+    [HarmonyPatch]
+    internal static class BlunderbussHeavyEmptyRecoilPatch
+    {
+        private static MethodBase TargetMethod()
+        {
+            var iteratorType = AccessTools.Inner(
+                typeof(PlayerWeapon),
+                "<DoBlunderHeavyAttack>d__164");
+            return iteratorType != null
+                ? AccessTools.Method(iteratorType, "MoveNext")
+                : null;
+        }
+
+        [HarmonyTranspiler]
+        private static IEnumerable<CodeInstruction> Transpiler(
+            IEnumerable<CodeInstruction> instructions)
+        {
+            var nativeRecoil = AccessTools.Method(
+                typeof(UnitObject),
+                nameof(UnitObject.DoKnockBack),
+                new[]
+                {
+                    typeof(float),
+                    typeof(float),
+                    typeof(float),
+                    typeof(bool)
+                });
+            var guardedRecoil = AccessTools.Method(
+                typeof(BlunderbussEmptyFireRecoilMechanic),
+                nameof(
+                    BlunderbussEmptyFireRecoilMechanic
+                        .ApplyHeavyRecoilIfAmmoAvailable));
+            var replaced = false;
+
+            foreach (var instruction in instructions)
+            {
+                if (!replaced &&
+                    instruction.opcode == OpCodes.Callvirt &&
+                    Equals(instruction.operand, nativeRecoil))
+                {
+                    yield return new CodeInstruction(
+                        OpCodes.Call,
+                        guardedRecoil)
+                    {
+                        labels = instruction.labels,
+                        blocks = instruction.blocks
+                    };
                     replaced = true;
                     continue;
                 }

@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,6 +21,7 @@ namespace BloodyBattleBalance.TestRoom
         private PlayerFarming player;
         private TestStationaryAttackDummy meleeDummy;
         private EnemyTurrret rangedTurret;
+        private TestRoomCollectionMenus collectionMenus;
         private GameObject menuRoot;
         private UITextPopUp menuTextTemplate;
         private TextMeshProUGUI menuText;
@@ -31,7 +33,12 @@ namespace BloodyBattleBalance.TestRoom
         internal static bool ShouldForceCriticalHit =>
             alwaysCriticalEnabled &&
             TestRoomController.IsInTestRoom &&
+            GameModes.BloodyBattleDifficulty.IsEnabled &&
             instance != null;
+
+        internal bool ShouldBlockGameplayInput =>
+            collectionMenus != null &&
+            collectionMenus.ShouldBlockGameplayInput;
 
         internal void Initialize(
             PlayerFarming owner,
@@ -70,7 +77,7 @@ namespace BloodyBattleBalance.TestRoom
             rootRect.anchorMax = new Vector2(0f, 1f);
             rootRect.pivot = new Vector2(0f, 1f);
             rootRect.anchoredPosition = new Vector2(36f, -170f);
-            rootRect.sizeDelta = new Vector2(520f, 278f);
+            rootRect.sizeDelta = new Vector2(570f, 420f);
             rootRect.localScale = Vector3.one;
 
             var background = menuRoot.GetComponent<Image>();
@@ -102,6 +109,13 @@ namespace BloodyBattleBalance.TestRoom
                 menuTextTemplate.canvasGroup.blocksRaycasts = false;
             }
 
+            var collectionObject = new GameObject(
+                "3BMod Test Room Collection Menus");
+            collectionObject.transform.SetParent(transform, false);
+            collectionMenus = collectionObject
+                .AddComponent<TestRoomCollectionMenus>();
+            collectionMenus.Initialize(owner);
+
             initialized = true;
             RefreshMenu();
             Debug.Log(
@@ -111,9 +125,47 @@ namespace BloodyBattleBalance.TestRoom
 
         internal void HandleInput()
         {
-            if (!initialized)
+            if (!initialized ||
+                !TestRoomController.IsInTestRoom)
             {
                 return;
+            }
+
+            if (ShouldBlockGameplayInput)
+            {
+                return;
+            }
+
+            if (Input.GetKeyDown(KeyCode.B))
+            {
+                ToggleBloodyBattleDifficulty();
+                return;
+            }
+
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled)
+            {
+                return;
+            }
+
+            if (Input.GetKeyDown(KeyCode.N))
+            {
+                collectionMenus?.OpenTarotCatalog();
+            }
+
+            if (Input.GetKeyDown(KeyCode.M))
+            {
+                collectionMenus?.OpenRelicCatalog();
+            }
+
+            if (Input.GetKeyDown(KeyCode.T))
+            {
+                collectionMenus?.OpenCurrentTarotDetails();
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha5) ||
+                Input.GetKeyDown(KeyCode.Keypad5))
+            {
+                DestroyAllTarotCards();
             }
 
             if (Input.GetKeyDown(KeyCode.Alpha1) ||
@@ -139,6 +191,60 @@ namespace BloodyBattleBalance.TestRoom
             {
                 ToggleTurretAttack();
             }
+        }
+
+        internal void ToggleBloodyBattleDifficulty()
+        {
+            if (!initialized || !TestRoomController.IsInTestRoom)
+            {
+                return;
+            }
+
+            var enabled = !GameModes.BloodyBattleDifficulty.IsEnabled;
+            var target = enabled
+                ? GameModes.BloodyBattleDifficulty.Value
+                : DifficultyManager.Difficulty.ExtraHard;
+            var difficulties =
+                DifficultyManager.AllAvailableDifficulties();
+            var targetIndex = Array.IndexOf(difficulties, target);
+            if (targetIndex < 0)
+            {
+                Debug.LogError(
+                    "[3B35.0] Could not resolve test-room difficulty: " +
+                    $"target={target}.");
+                return;
+            }
+
+            if (DataManager.Instance != null)
+            {
+                DataManager.Instance.MetaData.Difficulty = targetIndex;
+            }
+
+            DifficultyManager.ForceDifficulty(target);
+            RefreshMenu();
+            ShowToggleFeedback(
+                enabled
+                    ? "血战难度：开启"
+                    : "血战难度：关闭（超级困难）",
+                enabled ? EnabledColor : DisabledColor);
+            Debug.Log(
+                "[3B35.0] Test-room difficulty toggled: " +
+                $"bloodyBattle={enabled}, " +
+                $"difficulty={DifficultyManager.PrimaryDifficulty}, " +
+                $"savedIndex={targetIndex}.");
+        }
+
+        private void DestroyAllTarotCards()
+        {
+            if (!initialized || !TestRoomController.IsInTestRoom)
+            {
+                return;
+            }
+
+            var removedCount = collectionMenus?.DestroyAllTarotCards() ?? 0;
+            ShowToggleFeedback(
+                $"已销毁塔罗牌：{removedCount}",
+                EnabledColor);
         }
 
         internal void ToggleAlwaysCritical()
@@ -253,32 +359,49 @@ namespace BloodyBattleBalance.TestRoom
                 return;
             }
 
-            var stateColor = alwaysCriticalEnabled
+            var difficultyEnabled =
+                GameModes.BloodyBattleDifficulty.IsEnabled;
+            var difficultyStateColor = difficultyEnabled
                 ? ColorUtility.ToHtmlStringRGB(EnabledColor)
                 : ColorUtility.ToHtmlStringRGB(DisabledColor);
-            var state = alwaysCriticalEnabled ? "开启" : "关闭";
-            var movementStateColor = meleeMovementEnabled
+            var difficultyState = difficultyEnabled
+                ? "开启"
+                : "关闭 · 超级困难";
+            var stateColor = alwaysCriticalEnabled &&
+                difficultyEnabled
                 ? ColorUtility.ToHtmlStringRGB(EnabledColor)
                 : ColorUtility.ToHtmlStringRGB(DisabledColor);
-            var movementState = meleeDummy == null
+            var state = !difficultyEnabled
+                ? "不可用"
+                : alwaysCriticalEnabled ? "开启" : "关闭";
+            var movementStateColor = meleeMovementEnabled &&
+                difficultyEnabled
+                ? ColorUtility.ToHtmlStringRGB(EnabledColor)
+                : ColorUtility.ToHtmlStringRGB(DisabledColor);
+            var movementState = !difficultyEnabled || meleeDummy == null
                 ? "不可用"
                 : meleeMovementEnabled ? "开启" : "关闭";
-            var meleeStateColor = meleeAttackEnabled
+            var meleeStateColor = meleeAttackEnabled &&
+                difficultyEnabled
                 ? ColorUtility.ToHtmlStringRGB(EnabledColor)
                 : ColorUtility.ToHtmlStringRGB(DisabledColor);
-            var meleeState = meleeDummy == null
+            var meleeState = !difficultyEnabled || meleeDummy == null
                 ? "不可用"
                 : meleeAttackEnabled ? "开启" : "关闭";
-            var turretStateColor = turretAttackEnabled
+            var turretStateColor = turretAttackEnabled &&
+                difficultyEnabled
                 ? ColorUtility.ToHtmlStringRGB(EnabledColor)
                 : ColorUtility.ToHtmlStringRGB(DisabledColor);
-            var turretState = rangedTurret == null
+            var turretState = !difficultyEnabled || rangedTurret == null
                 ? "不可用"
                 : turretAttackEnabled ? "开启" : "关闭";
             var keyColor = ColorUtility.ToHtmlStringRGB(EnabledColor);
 
             menuText.text =
                 "<size=17><color=#E4D7B7>3BMOD / 武器试验</color></size>\n" +
+                "<size=23><color=#" + keyColor + ">[ B ]</color>  " +
+                "血战难度    <color=#" + difficultyStateColor + ">" +
+                difficultyState + "</color></size>\n" +
                 "<size=23><color=#" + keyColor + ">[ 1 ]</color>  " +
                 "100% 暴击    <color=#" + stateColor + ">" + state +
                 "</color></size>\n" +
@@ -291,7 +414,17 @@ namespace BloodyBattleBalance.TestRoom
                 "<size=23><color=#" + keyColor + ">[ 4 ]</color>  " +
                 "炮塔攻击    <color=#" + turretStateColor + ">" +
                 turretState + "</color></size>\n" +
-                "<size=15><color=#9D98A3>按 1 / 2 / 3 / 4 切换</color></size>";
+                "<size=23><color=#" + keyColor + ">[ N ]</color>  " +
+                "塔罗牌图鉴</size>\n" +
+                "<size=23><color=#" + keyColor + ">[ M ]</color>  " +
+                "圣物图鉴</size>\n" +
+                "<size=23><color=#" + keyColor + ">[ T ]</color>  " +
+                "当前塔罗牌</size>\n" +
+                "<size=23><color=#" + keyColor + ">[ 5 ]</color>  " +
+                "销毁全部塔罗牌</size>\n" +
+                "<size=15><color=#9D98A3>" +
+                "B 切换难度 · 1 / 2 / 3 / 4 切换 · N / M 图鉴" +
+                "</color></size>";
         }
 
         private void ShowToggleFeedback()
@@ -328,6 +461,7 @@ namespace BloodyBattleBalance.TestRoom
             player = null;
             meleeDummy = null;
             rangedTurret = null;
+            collectionMenus = null;
             menuText = null;
             menuTextTemplate = null;
 

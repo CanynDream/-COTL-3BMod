@@ -1,8 +1,16 @@
 # -COTL-3B-Mod-resource
 
+## Agent-assisted development
+
+3BMod 的后续开发接入 Matt Pocock 的工程技能工作流。开始新功能、疑难缺陷、
+架构调整或跨对话交接前，先读
+[`docs/agents/engineering-workflow.md`](docs/agents/engineering-workflow.md)。
+项目测试责任、禁止自行启动游戏、双输入基线和现有任务记录规则优先于通用
+技能默认行为。
+
 ## BloodyBattleBalance (3BMod) development environment
 
-Current release: `v0.1.0`
+Current release: `v0.2.0`
 
 ## Installed runtime
 

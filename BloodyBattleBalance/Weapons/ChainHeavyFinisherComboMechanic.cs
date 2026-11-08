@@ -24,7 +24,8 @@ namespace BloodyBattleBalance.Weapons
 
         internal static void ArmFromChainHeavy(PlayerController controller)
         {
-            if (controller == null)
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                controller == null)
             {
                 return;
             }
@@ -65,7 +66,8 @@ namespace BloodyBattleBalance.Weapons
             PlayerWeapon weapon,
             bool forceHeavyAttack)
         {
-            if (weapon == null)
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                weapon == null)
             {
                 return;
             }
@@ -122,7 +124,8 @@ namespace BloodyBattleBalance.Weapons
         internal static bool TryStartNormalAttackAtInvulnerabilityEnd(
             PlayerWeapon weapon)
         {
-            if (weapon == null)
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                weapon == null)
             {
                 return false;
             }
@@ -170,6 +173,24 @@ namespace BloodyBattleBalance.Weapons
                 "3BMod chain-heavy normal attack unlocked: " +
                 $"untouchableTimer={controller.UntouchableTimer:F3}.");
             return true;
+        }
+
+        internal static void SetDifficultyEnabled(bool enabled)
+        {
+            if (enabled || PlayerFarming.players == null)
+            {
+                return;
+            }
+
+            foreach (var player in PlayerFarming.players)
+            {
+                ComboState state;
+                if (player != null &&
+                    ComboStates.TryGetValue(player, out state))
+                {
+                    state.PendingFinisher = false;
+                }
+            }
         }
     }
 

@@ -6,11 +6,14 @@ namespace BloodyBattleBalance.Weapons
 {
     internal static class HammerHeavyMovementMechanic
     {
-        private const float MovementSpeedFraction = 0.5f;
+        internal const float ReleaseCurveDurationSeconds = 1f;
+        internal const float SpeedMultiplierZeroSeconds = 0.4472136f;
 
         private sealed class MovementState
         {
+            internal bool Active;
             internal bool LoggedActive;
+            internal float ReleaseElapsed;
         }
 
         private static readonly ConditionalWeakTable<PlayerController, MovementState>
@@ -32,14 +35,21 @@ namespace BloodyBattleBalance.Weapons
         internal static void MaintainMovementSpeed(
             PlayerController controller)
         {
-            if (controller == null)
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                controller == null)
             {
                 return;
             }
 
             var state = MovementStates.GetOrCreateValue(controller);
+            var player = ControllerPlayer(controller);
             if (!IsHammerHeavyRelease(controller))
             {
+                HammerHeavy360DamageMechanic.MaintainForPlayer(
+                    player,
+                    false);
+                state.Active = false;
+                state.ReleaseElapsed = 0f;
                 if (state.LoggedActive)
                 {
                     state.LoggedActive = false;
@@ -51,15 +61,22 @@ namespace BloodyBattleBalance.Weapons
                 return;
             }
 
+            if (!state.Active)
+            {
+                state.Active = true;
+                state.ReleaseElapsed = 0f;
+                var normalSpeed = controller.GetPlayerMaxSpeed();
+                Debug.Log(
+                    "3BMod hammer-heavy release burst active: " +
+                    $"normalSpeed={normalSpeed:F3}, " +
+                    "curve=y=-10x^2+2, " +
+                    $"duration={ReleaseCurveDurationSeconds:F2}s, " +
+                    "initialMultiplier=2.00, finalMultiplier=0.00.");
+            }
+
             if (!state.LoggedActive)
             {
                 state.LoggedActive = true;
-                var normalSpeed = controller.GetPlayerMaxSpeed();
-                Debug.Log(
-                    "3BMod hammer-heavy release movement active: " +
-                    $"normalSpeed={normalSpeed:F3}, " +
-                    $"targetSpeed={normalSpeed * MovementSpeedFraction:F3}, " +
-                    $"fraction={MovementSpeedFraction:F2}.");
             }
 
             if (!HasMovementInput(controller))
@@ -71,11 +88,17 @@ namespace BloodyBattleBalance.Weapons
                     unit.vx = 0f;
                     unit.vy = 0f;
                 }
+                state.ReleaseElapsed += Time.deltaTime;
+                HammerHeavy360DamageMechanic.MaintainForPlayer(
+                    player,
+                    state.ReleaseElapsed <
+                        SpeedMultiplierZeroSeconds);
                 return;
             }
 
-            var targetSpeed =
-                controller.GetPlayerMaxSpeed() * MovementSpeedFraction;
+            var speedMultiplier = EvaluateSpeedMultiplier(
+                state.ReleaseElapsed);
+            var targetSpeed = controller.GetPlayerMaxSpeed() * speedMultiplier;
             controller.speed = targetSpeed;
             controller.forceDir = Utils.GetAngle(
                 Vector3.zero,
@@ -87,6 +110,61 @@ namespace BloodyBattleBalance.Weapons
                 var radians = controller.forceDir * Mathf.Deg2Rad;
                 playerUnit.vx = controller.speed * Mathf.Cos(radians);
                 playerUnit.vy = controller.speed * Mathf.Sin(radians);
+            }
+
+            state.ReleaseElapsed += Time.deltaTime;
+            HammerHeavy360DamageMechanic.MaintainForPlayer(
+                player,
+                state.ReleaseElapsed <
+                    SpeedMultiplierZeroSeconds);
+        }
+
+        internal static float EvaluateSpeedMultiplier(float elapsedSeconds)
+        {
+            var progress = Mathf.Clamp01(
+                elapsedSeconds / ReleaseCurveDurationSeconds);
+            return Mathf.Clamp(
+                -10f * progress * progress + 2f,
+                0f,
+                2f);
+        }
+
+        internal static float GetRemainingDamageWindow(
+            PlayerController controller)
+        {
+            if (controller == null ||
+                !IsHammerHeavyRelease(controller))
+            {
+                return 0f;
+            }
+
+            var state = MovementStates.GetOrCreateValue(controller);
+            return Mathf.Max(
+                0f,
+                SpeedMultiplierZeroSeconds -
+                    state.ReleaseElapsed);
+        }
+
+        internal static void SetDifficultyEnabled(bool enabled)
+        {
+            if (enabled || PlayerFarming.players == null)
+            {
+                return;
+            }
+
+            foreach (var player in PlayerFarming.players)
+            {
+                var controller = player != null
+                    ? player.playerController
+                    : null;
+                MovementState state;
+                if (controller != null &&
+                    MovementStates.TryGetValue(controller, out state))
+                {
+                    state.Active = false;
+                    state.LoggedActive = false;
+                    state.ReleaseElapsed = 0f;
+                }
             }
         }
 

@@ -25,7 +25,9 @@ namespace BloodyBattleBalance.Weapons
 
         internal static void ResetForHeavyAttack(PlayerWeapon weapon)
         {
-            if (weapon == null || !IsGauntletEquipped(weapon))
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                weapon == null ||
+                !IsGauntletEquipped(weapon))
             {
                 return;
             }
@@ -46,7 +48,8 @@ namespace BloodyBattleBalance.Weapons
             Health.AttackTypes attackType,
             ref float damage)
         {
-            if (target == null ||
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                target == null ||
                 attacker == null ||
                 damage <= 0f ||
                 target.team != Health.Team.Team2 ||
@@ -98,6 +101,33 @@ namespace BloodyBattleBalance.Weapons
                 $"multiplier={multiplier:F2}, " +
                 $"segmentHits={state.TargetsHitThisFrame.Count}, " +
                 $"newHit={newHit}, frame={Time.frameCount}.");
+        }
+
+        internal static void SetDifficultyEnabled(bool enabled)
+        {
+            if (enabled || PlayerFarming.players == null)
+            {
+                return;
+            }
+
+            foreach (var player in PlayerFarming.players)
+            {
+                var weapon = player != null
+                    ? player.playerWeapon
+                    : null;
+                AttackState state;
+                if (weapon == null ||
+                    !AttackStates.TryGetValue(weapon, out state))
+                {
+                    continue;
+                }
+
+                state.DamageSegment = 0;
+                state.LastDamageFrame = -1;
+                state.LaterSegmentBonus = 0f;
+                state.PendingHitCount = 0;
+                state.TargetsHitThisFrame.Clear();
+            }
         }
 
         private static bool IsGauntletHeavy(

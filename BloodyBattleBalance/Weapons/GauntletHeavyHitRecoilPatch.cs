@@ -47,7 +47,8 @@ namespace BloodyBattleBalance.Weapons
             PlayerController __instance,
             ref float hitKnockback)
         {
-            if (Mathf.Approximately(hitKnockback, 0f) ||
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                Mathf.Approximately(hitKnockback, 0f) ||
                 !GauntletHeavyHitRecoilMechanic.IsGauntletHeavy(__instance))
             {
                 return;

@@ -7,12 +7,25 @@ namespace BloodyBattleBalance.Weapons
 {
     internal static class HammerHeavyInstantKillMechanic
     {
-        internal const int InstantKillChancePercent = 33;
+        internal const int NearDeathChancePercent = 33;
+        internal const float PreservedHealth = 0.01f;
+
+        internal enum NearDeathResult
+        {
+            NotApplicable,
+            AlreadyRolled,
+            DamageNotBelowHealth,
+            RollFailed,
+            PreservedAtPointZeroOne,
+            FollowupSuppressed
+        }
 
         private sealed class AttackState
         {
             internal float TimeOfAttack = float.NaN;
             internal readonly HashSet<Health> Targets = new HashSet<Health>();
+            internal readonly HashSet<Health> NearDeathTargets =
+                new HashSet<Health>();
         }
 
         private static readonly ConditionalWeakTable<PlayerFarming, AttackState>
@@ -23,14 +36,19 @@ namespace BloodyBattleBalance.Weapons
                 AccessTools.FieldRefAccess<EnemySimpleGuardian, bool>(
                     "isMiniBoss");
 
-        internal static bool TryBeginTargetRoll(
+        internal static NearDeathResult ApplyNearDeathOutcome(
             PlayerFarming player,
             PlayerWeapon weapon,
-            Health target)
+            Health target,
+            ref float damage,
+            out int roll)
         {
-            if (player == null || weapon == null || target == null)
+            roll = -1;
+            if (player == null ||
+                weapon == null ||
+                target == null)
             {
-                return false;
+                return NearDeathResult.NotApplicable;
             }
 
             var state = AttackStates.GetOrCreateValue(player);
@@ -40,9 +58,34 @@ namespace BloodyBattleBalance.Weapons
             {
                 state.TimeOfAttack = weapon.TimeOfAttack;
                 state.Targets.Clear();
+                state.NearDeathTargets.Clear();
             }
 
-            return state.Targets.Add(target);
+            if (state.NearDeathTargets.Contains(target))
+            {
+                damage = 0f;
+                return NearDeathResult.FollowupSuppressed;
+            }
+            if (!state.Targets.Add(target))
+            {
+                return NearDeathResult.AlreadyRolled;
+            }
+            if (target.CurrentHP <= damage)
+            {
+                return NearDeathResult.DamageNotBelowHealth;
+            }
+
+            roll = UnityEngine.Random.Range(0, 100);
+            if (!ShouldPreserveAtPointZeroOne(roll))
+            {
+                return NearDeathResult.RollFailed;
+            }
+
+            damage = Mathf.Max(
+                0f,
+                target.CurrentHP - PreservedHealth);
+            state.NearDeathTargets.Add(target);
+            return NearDeathResult.PreservedAtPointZeroOne;
         }
 
         internal static bool IsHammerHeavyDamage(
@@ -54,13 +97,17 @@ namespace BloodyBattleBalance.Weapons
         {
             player = null;
             weapon = null;
-            if (target == null ||
+            if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
+                target == null ||
                 attacker == null ||
                 attackType != Health.AttackTypes.Heavy ||
                 target.team != Health.Team.Team2 ||
                 target.isPlayer ||
                 target.isPlayerAlly ||
                 !target.enabled ||
+                target.invincible ||
+                target.untouchable ||
+                target.GodMode == Health.CheatMode.God ||
                 target.CurrentHP <= 0f)
             {
                 return false;
@@ -90,9 +137,29 @@ namespace BloodyBattleBalance.Weapons
             return IsOrdinaryEnemy(target);
         }
 
-        internal static bool ShouldInstantKill(int roll)
+        internal static void SetDifficultyEnabled(bool enabled)
         {
-            return roll < InstantKillChancePercent;
+            if (enabled || PlayerFarming.players == null)
+            {
+                return;
+            }
+
+            foreach (var player in PlayerFarming.players)
+            {
+                AttackState state;
+                if (player != null &&
+                    AttackStates.TryGetValue(player, out state))
+                {
+                    state.TimeOfAttack = float.NaN;
+                    state.Targets.Clear();
+                    state.NearDeathTargets.Clear();
+                }
+            }
+        }
+
+        internal static bool ShouldPreserveAtPointZeroOne(int roll)
+        {
+            return roll < NearDeathChancePercent;
         }
 
         private static bool IsOrdinaryEnemy(Health target)
@@ -116,8 +183,11 @@ namespace BloodyBattleBalance.Weapons
             Health __instance,
             GameObject Attacker,
             Health.AttackTypes AttackType,
-            ref float Damage)
+            ref float Damage,
+            ref Health.AttackFlags AttackFlags,
+            out bool __state)
         {
+            __state = false;
             PlayerFarming player;
             PlayerWeapon weapon;
             if (!HammerHeavyInstantKillMechanic.IsHammerHeavyDamage(
@@ -125,29 +195,64 @@ namespace BloodyBattleBalance.Weapons
                     Attacker,
                     AttackType,
                     out player,
-                    out weapon) ||
-                !HammerHeavyInstantKillMechanic.TryBeginTargetRoll(
-                    player,
-                    weapon,
-                    __instance))
+                    out weapon))
             {
                 return;
             }
 
-            var roll = UnityEngine.Random.Range(0, 100);
-            var instantKill =
-                HammerHeavyInstantKillMechanic.ShouldInstantKill(roll);
-            if (instantKill)
+            var currentHP = __instance.CurrentHP;
+            int roll;
+            var result =
+                HammerHeavyInstantKillMechanic.ApplyNearDeathOutcome(
+                    player,
+                    weapon,
+                    __instance,
+                    ref Damage,
+                    out roll);
+            if (result ==
+                HammerHeavyInstantKillMechanic.NearDeathResult
+                    .NotApplicable)
             {
-                Damage = Mathf.Max(Damage, __instance.CurrentHP);
+                return;
+            }
+            if (result ==
+                HammerHeavyInstantKillMechanic.NearDeathResult
+                    .AlreadyRolled)
+            {
+                return;
+            }
+            if (result ==
+                    HammerHeavyInstantKillMechanic.NearDeathResult
+                        .PreservedAtPointZeroOne ||
+                result ==
+                    HammerHeavyInstantKillMechanic.NearDeathResult
+                        .FollowupSuppressed)
+            {
+                AttackFlags |= Health.AttackFlags.NonLethal;
+                __state = true;
             }
 
             Debug.Log(
-                "3BMod hammer-heavy instant-kill roll: " +
-                $"target={__instance.name}, roll={roll}/100, " +
-                $"result={(instantKill ? "instant-kill" : "normal-damage")}, " +
-                $"currentHP={__instance.CurrentHP:F2}, appliedDamage={Damage:F2}, " +
+                "3BMod hammer-heavy near-death roll: " +
+                $"target={__instance.name}, " +
+                $"result={result}, roll={roll}/100, " +
+                $"currentHP={currentHP:F2}, appliedDamage={Damage:F2}, " +
                 $"attackTime={weapon.TimeOfAttack:F3}.");
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(
+            Health __instance,
+            bool __state)
+        {
+            if (__state &&
+                __instance != null &&
+                __instance.enabled)
+            {
+                __instance.HP =
+                    HammerHeavyInstantKillMechanic
+                        .PreservedHealth;
+            }
         }
     }
 }

@@ -20,7 +20,9 @@ namespace BloodyBattleBalance.TestRoom
         private static bool Prefix(Interaction_WeaponPickUp __instance, StateMachine state)
         {
             var marker = __instance.GetComponent<TestWeaponPickupMarker>();
-            if (marker == null || !TestRoomController.IsInTestRoom)
+            if (marker == null ||
+                !TestRoomController.IsInTestRoom ||
+                !GameModes.BloodyBattleDifficulty.IsEnabled)
             {
                 return true;
             }
@@ -55,7 +57,9 @@ namespace BloodyBattleBalance.TestRoom
         private static bool Prefix(Interaction_WeaponPickUp __instance, StateMachine state)
         {
             var marker = __instance.GetComponent<TestWeaponPickupMarker>();
-            if (marker == null || !TestRoomController.IsInTestRoom)
+            if (marker == null ||
+                !TestRoomController.IsInTestRoom ||
+                !GameModes.BloodyBattleDifficulty.IsEnabled)
             {
                 return true;
             }
@@ -84,7 +88,8 @@ namespace BloodyBattleBalance.TestRoom
         private static bool Prefix(Interaction_WeaponPickUp __instance)
         {
             if (__instance.GetComponent<TestWeaponPickupMarker>() == null ||
-                !TestRoomController.IsInTestRoom)
+                !TestRoomController.IsInTestRoom ||
+                !GameModes.BloodyBattleDifficulty.IsEnabled)
             {
                 return true;
             }
