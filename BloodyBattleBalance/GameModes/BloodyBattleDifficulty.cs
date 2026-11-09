@@ -94,6 +94,14 @@ namespace BloodyBattleBalance.GameModes
                 enabled);
             Enemies.EnemyHopperMortarMechanic.SetDifficultyEnabled(
                 enabled);
+            Enemies.EnemyJellyChargerExplosionRadiusMechanic
+                .SetDifficultyEnabled(enabled);
+            Enemies.EnemyJellyChargerExplodingSpeedMechanic
+                .SetDifficultyEnabled(enabled);
+            Enemies.EnemyJellyChargerHitResponseMechanic.SetDifficultyEnabled(
+                enabled);
+            Enemies.EnemyJellyChargerHomingMechanic.SetDifficultyEnabled(
+                enabled);
             Enemies.EnemyArcherRoomCoordinator.SetDifficultyEnabled(
                 enabled);
             Enemies.EnemySimpleGuardianCombatMechanic.SetDifficultyEnabled(
@@ -116,6 +124,8 @@ namespace BloodyBattleBalance.GameModes
                 enabled);
             Enemies.EnemySwordsmanRoomCoordinator.SetDifficultyEnabled(
                 enabled);
+            Enemies.EnemyWormTurretSpikeCircleMechanic
+                .SetDifficultyEnabled(enabled);
         }
 
         internal static void EnsureLocalisation()

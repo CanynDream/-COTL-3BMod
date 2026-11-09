@@ -146,6 +146,11 @@
     <Compile Include="Enemies\EnemyHopperBurpVolleyMechanic.cs" />
     <Compile Include="Enemies\EnemyHopperJumpMechanic.cs" />
     <Compile Include="Enemies\EnemyHopperMortarMechanic.cs" />
+    <Compile Include="Enemies\EnemyJellyChargerExplosionRadiusMechanic.cs" />
+    <Compile Include="Enemies\EnemyJellyChargerExplodingSpeedMechanic.cs" />
+    <Compile Include="Enemies\EnemyJellyChargerHitResponseMechanic.cs" />
+    <Compile Include="Enemies\EnemyJellyChargerHomingMechanic.cs" />
+    <Compile Include="Enemies\EnemyJellyChargerWarmupProtectionMechanic.cs" />
     <Compile Include="Enemies\EnemyForestMedicSpiritLinkDisplay.cs" />
     <Compile Include="Enemies\EnemyForestMedicHealLogObserver.cs" />
     <Compile Include="Enemies\EnemyForestMedicSpiritLinkMechanic.cs" />
@@ -163,6 +168,7 @@
     <Compile Include="Enemies\EnemySpiderShooterDistanceMechanic.cs" />
     <Compile Include="Enemies\EnemySpiderShooterSafeParentMechanic.cs" />
     <Compile Include="Enemies\EnemySwordsmanRoomCoordinator.cs" />
+    <Compile Include="Enemies\EnemyWormTurretSpikeCircleMechanic.cs" />
     <Compile Include="TestRoom\EnemySpawnCatalog.cs" />
     <Compile Include="Weapons\BlunderbussEmptyFirePatch.cs" />
     <Compile Include="Weapons\BlunderbussAmmoRecoveryPatch.cs" />

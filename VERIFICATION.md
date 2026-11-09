@@ -8,6 +8,185 @@
 - **部分通过**：只覆盖部分武器、输入或场景。
 - **未验证**：不能从现有证据确认。
 
+## 3B52.2 序号84制导强化与85爆炸扩大
+
+**已通过（策划实机验收）**
+
+- 本次补偿 3B52.1 反击中断造成的威胁下降。
+- 84继续使用3B52.0已验证的首帧制导和 `Update` 维护，但最大转向速度由
+  `30°/s` 提升到 `60°/s`。
+- 84冲刺速度、玩家伤害、反击中断和 `0.35/0.22s` 短击退保持不变。
+- 85 Prefab 原生爆炸半径为 `1.75`；当前只对精确
+  `Enemy Forest Exploding Charger` 实例覆盖为 `3.0`。
+- 85 Prefab 原生 `chargeSpeed=0.5`；当前只对该实例降低20%至 `0.4`。
+- 85爆炸伤害、阵营、触发条件、特效、音效和冷却保持原生；扩大后的半径同时
+  作用于玩家反击引爆、碰撞引爆和同实例其他原生爆炸入口。
+- 每个85实例保存自身原生半径；离战、禁用和插件关闭时恢复。
+- 实机首轮发现85抽搐和提前爆炸。根因是
+  `PlayerFarming.GetPlayerFarmingComponent()` 对任何非玩家对象都会回退返回
+  `PlayerFarming.Instance`，使敌方/陷阱等攻击被误判为玩家反击并提前调用
+  `AttackEnd/Explode`。
+- 修复版已移除该回退；只接受直接玩家组件、飞斧/飞刀明确 owner和
+  `Bullet` 的明确玩家 spell owner。
+- 85实例同步保存并恢复原生 `chargeSpeed`，当前为 `0.5 -> 0.4`。
+- 第二轮实机发现spawn出的85在首次冲刺前抽搐并自爆。原因是85预热阶段仍允许
+  原生近距爆炸倒计时调用 `WithinDistanceOfTarget()`。
+- 当前对85实例跟踪“是否已开始首次冲刺”：`OnEnable` 重置为未冲刺，
+  `ChargeAtTarget` 后置为已冲刺；首次冲刺前拦截
+  `WithinDistanceOfTarget()`，之后恢复原生行为。
+- 第二轮实机同时发现玩家反击引爆的85不能伤害玩家。原因是原生
+  `EnemyExploder.OnHit` 将 `isHit=true`，爆炸阵营因此选择
+  `Health.Team.PlayerTeam`。
+- 当前85反击引爆前将 `isHit` 恢复为 `false`，使原生 `Explode()` 使用
+  `Health.Team.KillAll`；异常时恢复原值，84不进入此分支。
+- 2026-11-09 00:10 执行第二轮修复版 `.\build.ps1 -Configuration Release`；
+  插件与
+  patcher 均 `0 warnings / 0 errors`。
+- 安装插件 SHA-256：
+  `2B8F21FFA5687E017E3C1D6222B6AEC122A8964450F96B13135150F3B3A90F2F`；
+  patcher SHA-256：
+  `A5CDD628D4E17B3EF4AD21361522C84F84A0382E76AAFBC82B6C20BA2754141F`。
+- 安装 DLL 与 `obj/Release` 构建产物哈希一致。
+- 成品反编译确认84 `60°/s`、85 `explosionRadius=3.0`、
+  `chargeSpeed×0.8`、精确目标过滤、原生值恢复和血战开关入口均已编译；
+  受击过滤不再包含 `PlayerFarming.GetPlayerFarmingComponent`。
+- 成品另确认85首次冲刺前爆炸拦截、冲刺后放行，以及反击引爆
+  `isHit=false / explosionTeam=KillAll` 分支已编译。
+- 2026-11-09 策划明确反馈“验收3B52.2”。84 `60°/s` 制导、85爆炸
+  `3.0`、85冲刺 `0.4`、首次冲刺前不自爆和反击引爆能伤害玩家均包含在
+  验收结论内。
+- 存档：本机制不读取或写入正式存档。
+
+## 3B52.1 序号84/85冲刺受击响应
+
+**已通过（策划实机验收）**
+
+- 84 `Enemy Forest Charger` 与85 `Enemy Forest Exploding Charger` 共用
+  `EnemyJellyCharger.OnHit` 和私有 `chargeAttacking` 状态。
+- 原生 `AttackEnd()` 会关闭冲刺、伤害碰撞体、寻路和锁定目标，并设置
+  冲刺冷却；85 的 `canExplode=1` 分支随后调用原生 `Explode()`。
+- 当前实现只对血战、精确84/85、
+  `chargeAttacking=true` 且来源可解析为玩家武器的伤害生效。
+- 接受 `Melee`、`Heavy`、`Projectile`、`Bullet` 和 `NoKnockBack`；
+  玩家来源覆盖直接玩家、飞斧 owner、飞刀 owner，以及枪械
+  `Bullet` 的玩家 spell owner。敌方、元素、毒、燃烧和其他非武器伤害不进入。
+- 84在原生 `AttackEnd()` 后调用 `DoKnockBack`，以 `0.35` 强度、
+  `0.22s` 持续时间向攻击玩家反方向短击退。
+- 85在原生 `AttackEnd()` 内通过 `canExplode=1` 路径立即执行原生
+  `Explode()`，不等待0.4秒碰撞爆炸倒计时。
+- 同一轮冲刺第一次响应后 `chargeAttacking` 已关闭，后续追加承伤不会重复
+  中断或重复爆炸。
+- 2026-11-08 23:41 执行 `.\build.ps1 -Configuration Release`；插件与
+  patcher 均 `0 warnings / 0 errors`。
+- 安装插件 SHA-256：
+  `505483B92882E7EB58C52B76E6A8701813AD8C9E72719DBBB0E04133FF0D1D37`；
+  patcher SHA-256：
+  `A5CDD628D4E17B3EF4AD21361522C84F84A0382E76AAFBC82B6C20BA2754141F`。
+- 安装 DLL 与 `obj/Release` 构建产物哈希一致。
+- 成品反编译确认 OnHit Postfix、原生 `AttackEnd` 调用、84短击退、85即时
+  爆炸分支和玩家武器来源过滤均已编译。
+- 2026-11-08 策划明确反馈“验收”。84冲刺中断与反向短击退、85反击立即爆炸
+  和玩家武器来源过滤均包含在验收结论内。
+- 存档：本机制不读取或写入正式存档。
+
+## 3B52.0 序号84/85冲刺弱制导
+
+**已通过（策划实机验收）**
+
+- 已确认序号84 `Enemy Forest Charger` 与序号85
+  `Enemy Forest Exploding Charger` 均使用 `EnemyJellyCharger`。
+- Prefab 配置：84 `chargeSpeed=0.3`，85 `chargeSpeed=0.5`；两者
+  `chargeTime=1.5`，预热阶段由原生 `followPercentage` 决定何时锁定方向。
+- 原生流程在 `chargeAttacking` 开始后停止瞄准，只按锁定的
+  `state.facingAngle`、`chargeSpeed` 和原生移动流程冲刺。
+- 首轮实机反馈冲刺前段没有明显制导。静态核对确认 `Update` Prefix 早于原生
+  `ChargeAtTarget` 将 `chargeAttacking` 置真，首个冲刺帧因此未进入制导；
+  `18°/s` 在短距离冲刺中的可见修正也过小。
+- 修复版增加 `ChargeAtTarget` Postfix，使冲刺启动同帧执行首次制导；后续由
+  `EnemyJellyCharger.Update` Prefix 继续维护。
+- 当前实现仅目标名称精确匹配84/85、
+  血战开启、`chargeAttacking=true` 且目标为存活玩家时，以
+  `Mathf.MoveTowardsAngle` 每帧最多修正 `30°/s × Spine.timeScale`。
+- 只更新 `state.facingAngle` 和 `state.LookAngle`；没有写入原生
+  `speed`、`maxSpeed`、`moveVX`、`moveVY`、`chargeSpeed` 或冲刺加速度。
+- 预热阶段、碰撞终止、爆炸、伤害、冷却、特效和对象池均保持原生。
+- 目标为空、死亡、非玩家、离战、敌人禁用和插件关闭时停止制导并清理状态。
+- 2026-11-08 23:29 执行修复版 `.\build.ps1 -Configuration Release`；插件与
+  patcher 均 `0 warnings / 0 errors`。
+- 安装插件 SHA-256：
+  `664318DC2D471930D7F76B2B59FE17712398FEEF639904995B4278A6152A5CEC`；
+  patcher SHA-256：
+  `A5CDD628D4E17B3EF4AD21361522C84F84A0382E76AAFBC82B6C20BA2754141F`。
+- 安装 DLL 与 `obj/Release` 构建产物哈希一致。
+- 成品反编译确认 `Update` Prefix、`ChargeAtTarget` Postfix、`30°/s`、
+  玩家目标过滤、角度字段写入和 `[3B52.0]` 日志均已编译。
+- 2026-11-08 策划明确反馈“验收”。修复版首帧制导、`30°/s` 转向、
+  84/85冲刺表现及躲闪均包含在验收结论内。
+- 存档：本机制不读取或写入正式存档。
+
+## 3B51.1 序号83双波偏转尖刺
+
+**已通过（策划实机验收）**
+
+- 在 `3B51.0` 已验收的六向每向6枚和 `1.5s` 入土等待基础上，为原生
+  `SpawnSpikesInDirectionsIE` 增加 Postfix 协程包装。
+- 第一波运行完整原生单波流程；其协程完成后不增加额外等待，立即通过原生
+  私有方法创建并运行第二波。
+- 第二波调用使用实例级防递归标记，不会再次套用双波包装。
+- 每根尖刺位置为
+  `破土点 + Rotate(原方向, waveSign × index × 10°) × (index × 1.1)`；
+  `index=0` 的第一根保持破土位置。
+- 第一波 `waveSign=-1`，第2至第6根顺时针偏移
+  `10°/20°/30°/40°/50°`；第二波 `waveSign=+1`，改为相同幅度逆时针偏移。
+- 第二波保留原生新的随机六向起始角；每波内部偏转方向固定。
+- 第二波原生协程结束后将实例 `MoveDelay` 覆盖为 `0s`，不保留原生成功
+  尖刺攻击后的等待；离战、禁用和关闭时恢复实例原生值。
+- 2026-11-08 22:57 执行 `.\build.ps1 -Configuration Release`；插件与
+  patcher 均 `0 warnings / 0 errors`。
+- 安装插件 SHA-256：
+  `B567579A74971F914526D4D662D6A09D17B1AA0091529A7BFD938D3C5E5756B3`；
+  patcher SHA-256：
+  `A5CDD628D4E17B3EF4AD21361522C84F84A0382E76AAFBC82B6C20BA2754141F`。
+- 安装 DLL 与 `obj/Release` 构建产物哈希一致。
+- 成品反编译确认两波包装、`0s` 额外间隔、`0s` 入土等待、防递归标记、
+  私有原生波次入口、`±10°` 步进、`index × 1.1` 径向定位和
+  `[3B51.1]` 波次日志均已编译。
+- 2026-11-08 策划明确反馈“任务3B51.1验收完成”。双波瞬发衔接、首波
+  顺时针 `10°…50°`、第二波逆时针 `10°…50°` 以及第二波结束后立即入土
+  均包含在验收结论内。
+- 存档：本机制不读取或写入正式存档。
+
+## 3B51.0 序号83六向尖刺强化
+
+**已通过（策划实机验收）**
+
+- 已确认序号83为 `Enemy Forest Burrowing Spiker Worm Variant`，Addressable
+  Key `2b11a445229cd2843a1a364908f82788`，Prefab 位于 Dungeon 3。
+- Prefab 原生字段为 `circleSpikeAmount=6`、
+  `circleDelayBetweenSpikes=0.1`、`circleDistanceBetweenSpikes=1.1`、
+  `circleSpikeDistance=3`、`MoveDelay=3.0`。
+- 原生 `SpawnSpikesInDirectionsIE` 以随机起始角布置六个方向；
+  `ShootSpikesInDirectionIE` 从敌人破土位置沿方向逐枚调用
+  `GetSpawnSpike()`。
+- 当前实现只对血战中的序号83替换
+  `ShootSpikesInDirectionIE`：继续调用原生 `GetSpawnSpike()`，但每向循环
+  固定为6枚，并保留原生方向、`1.1` 间距、`0.1` 间隔、伤害回调和对象池。
+- 当前实现按实例保存原生 `MoveDelay`，血战时设置为原值的 `0.5`；
+  当前 Prefab 对应 `3.0s -> 1.5s`。离战、敌人禁用和插件关闭时恢复。
+- 2026-11-08 22:36 执行 3B51.0 `.\build.ps1 -Configuration Release`；插件与
+  patcher 均 `0 warnings / 0 errors`。
+- 安装插件 SHA-256：
+  `5895A71AF9465BC68C13D820DAAE8C0E191E3426DAE5A0F45F01B40C19BA47E2`；
+  patcher SHA-256：
+  `A5CDD628D4E17B3EF4AD21361522C84F84A0382E76AAFBC82B6C20BA2754141F`。
+- 安装 DLL 与各自 `obj/Release` 构建产物哈希一致。
+- 成品反编译确认 `OnEnable`、`Update`、`OnDisable`、
+  `SpawnSpikesInDirectionsIE` 与 `ShootSpikesInDirectionIE` 补丁目标、6枚
+  循环、`0.5` 倍率、原生方法回退、日志和恢复入口均已编译。
+- 2026-11-08 策划明确反馈“3B51.0验收完毕”。六向每向6枚、入土等待
+  `3.0s -> 1.5s` 以及对象池表现包含在验收结论内。
+- 存档：本机制不读取或写入正式存档。
+
 ## 3B50.0 锤重击 360° 伤害与近死概率
 
 **已通过（策划实机验收）**

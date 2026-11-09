@@ -67,6 +67,11 @@ namespace BloodyBattleBalance
                 Enemies.EnemyHopperBurpVolleyMechanic.Initialize();
                 Enemies.EnemyHopperJumpMechanic.Initialize();
                 Enemies.EnemyHopperMortarMechanic.Initialize();
+                Enemies.EnemyJellyChargerExplosionRadiusMechanic.Initialize();
+                Enemies.EnemyJellyChargerExplodingSpeedMechanic.Initialize();
+                Enemies.EnemyJellyChargerHitResponseMechanic.Initialize();
+                Enemies.EnemyJellyChargerHomingMechanic.Initialize();
+                Enemies.EnemyJellyChargerWarmupProtectionMechanic.Initialize();
                 Enemies.EnemyScuttleSwiperDashMechanic.Initialize();
                 Enemies.EnemySimpleGuardianCombatMechanic.Initialize();
                 Enemies.EnemySpiderBigDashBulletMechanic.Initialize();
@@ -79,6 +84,7 @@ namespace BloodyBattleBalance
                 Enemies.EnemySpiderShooterDistanceMechanic.Initialize();
                 Enemies.EnemySpiderShooterSafeParentMechanic.Initialize();
                 Enemies.EnemySwordsmanRoomCoordinator.Initialize();
+                Enemies.EnemyWormTurretSpikeCircleMechanic.Initialize();
                 Weapons.BlunderbussHeavyChargeMechanic
                     .LogCurveCheckpoints();
                 Weapons.HammerHeavy360DamageMechanic.Initialize();
@@ -133,6 +139,7 @@ namespace BloodyBattleBalance
             Enemies.EnemySpiderEggDeathChainMechanic.Shutdown();
             Enemies.EnemySpiderDashMechanic.Shutdown();
             Enemies.EnemySpiderBigDashBulletMechanic.Shutdown();
+            Enemies.EnemyWormTurretSpikeCircleMechanic.Shutdown();
             Enemies.EnemySimpleGuardianCombatMechanic.Shutdown();
             Enemies.EnemyForestMedicSpiritLinkMechanic.Shutdown();
             Enemies.EnemyForestSummonerVolleyMechanic.Shutdown();
@@ -141,6 +148,11 @@ namespace BloodyBattleBalance
             Enemies.EnemyHopperBurpVolleyMechanic.Shutdown();
             Enemies.EnemyHopperJumpMechanic.Shutdown();
             Enemies.EnemyHopperMortarMechanic.Shutdown();
+            Enemies.EnemyJellyChargerExplosionRadiusMechanic.Shutdown();
+            Enemies.EnemyJellyChargerExplodingSpeedMechanic.Shutdown();
+            Enemies.EnemyJellyChargerHitResponseMechanic.Shutdown();
+            Enemies.EnemyJellyChargerHomingMechanic.Shutdown();
+            Enemies.EnemyJellyChargerWarmupProtectionMechanic.Shutdown();
             Enemies.EnemyArcherRoomCoordinator.Shutdown();
             Enemies.EnemyArcherCooldownDodge.Shutdown();
             runtimeHarmony?.UnpatchSelf();
