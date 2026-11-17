@@ -21,43 +21,97 @@ namespace BloodyBattleBalance.TestRoom
         private PlayerFarming player;
         private TestStationaryAttackDummy meleeDummy;
         private EnemyTurrret rangedTurret;
+        private TestRoomAiGoatController aiGoat;
+        private TestRoomController roomController;
         private TestRoomCollectionMenus collectionMenus;
         private GameObject menuRoot;
         private UITextPopUp menuTextTemplate;
         private TextMeshProUGUI menuText;
+        private MMButton objectToggleButton;
+        private Image objectToggleImage;
+        private TextMeshProUGUI objectToggleLabel;
         private bool initialized;
+        private bool formalGame;
         private bool meleeMovementEnabled;
         private bool meleeAttackEnabled;
         private bool turretAttackEnabled;
+        private bool lastAiGoatActive;
+        private bool lastAiGoatBusy;
+        private string lastAiGoatDecision;
 
         internal static bool ShouldForceCriticalHit =>
             alwaysCriticalEnabled &&
-            TestRoomController.IsInTestRoom &&
             GameModes.BloodyBattleDifficulty.IsEnabled &&
-            instance != null;
+            instance != null &&
+            instance.IsDebugContextActive;
 
         internal bool ShouldBlockGameplayInput =>
             collectionMenus != null &&
             collectionMenus.ShouldBlockGameplayInput;
 
+        internal bool IsReady =>
+            initialized && menuText != null;
+
+        private bool IsDebugContextActive =>
+            initialized &&
+            (formalGame || TestRoomController.IsInTestRoom);
+
         internal void Initialize(
             PlayerFarming owner,
             TestStationaryAttackDummy melee,
-            EnemyTurrret turret)
+            EnemyTurrret turret,
+            TestRoomAiGoatController aiGoatController,
+            TestRoomController controller)
+        {
+            InitializeInternal(
+                owner,
+                melee,
+                turret,
+                aiGoatController,
+                controller,
+                false);
+        }
+
+        internal void InitializeFormal(PlayerFarming owner)
+        {
+            InitializeInternal(
+                owner,
+                null,
+                null,
+                null,
+                null,
+                true);
+        }
+
+        private void InitializeInternal(
+            PlayerFarming owner,
+            TestStationaryAttackDummy melee,
+            EnemyTurrret turret,
+            TestRoomAiGoatController aiGoatController,
+            TestRoomController controller,
+            bool isFormalGame)
         {
             instance = this;
             player = owner;
+            formalGame = isFormalGame;
             alwaysCriticalEnabled = false;
             meleeDummy = melee;
             meleeMovementEnabled = melee != null && melee.MovementEnabled;
             meleeAttackEnabled = melee != null && melee.AttackEnabled;
             rangedTurret = turret;
             turretAttackEnabled = turret != null && turret.enabled;
+            aiGoat = aiGoatController;
+            roomController = controller;
 
             var popupPrefab = Resources.Load<UITextPopUp>(PopupResourcePath);
             var canvas = GlobalCanvasReference.Instance;
             if (popupPrefab == null || canvas == null)
             {
+                Plugin.Log?.LogError(
+                    "[3B65.0] menu creation failed: " +
+                    $"popupPrefab={(popupPrefab != null)}, " +
+                    $"canvas={(canvas != null)}, " +
+                    $"formal={formalGame}.");
                 Debug.LogError(
                     "3BMod could not create the weapon test menu: " +
                     $"popupPrefab={(popupPrefab != null)}, canvas={(canvas != null)}.");
@@ -65,7 +119,9 @@ namespace BloodyBattleBalance.TestRoom
             }
 
             menuRoot = new GameObject(
-                "3BMod Weapon Test Menu",
+                formalGame
+                    ? "3BMod Bloody Battle Debug Menu"
+                    : "3BMod Weapon Test Menu",
                 typeof(RectTransform),
                 typeof(CanvasRenderer),
                 typeof(Image));
@@ -77,7 +133,7 @@ namespace BloodyBattleBalance.TestRoom
             rootRect.anchorMax = new Vector2(0f, 1f);
             rootRect.pivot = new Vector2(0f, 1f);
             rootRect.anchoredPosition = new Vector2(36f, -170f);
-            rootRect.sizeDelta = new Vector2(570f, 420f);
+            rootRect.sizeDelta = new Vector2(570f, 520f);
             rootRect.localScale = Vector3.one;
 
             var background = menuRoot.GetComponent<Image>();
@@ -91,7 +147,7 @@ namespace BloodyBattleBalance.TestRoom
             var textRect = menuTextTemplate.rectTransform;
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMin = new Vector2(0f, 72f);
             textRect.offsetMax = Vector2.zero;
             textRect.localScale = Vector3.one;
 
@@ -101,6 +157,11 @@ namespace BloodyBattleBalance.TestRoom
             menuText.margin = new Vector4(22f, 14f, 22f, 14f);
             menuText.color = Color.white;
             menuText.raycastTarget = false;
+
+            if (!formalGame)
+            {
+                CreateObjectToggleButton();
+            }
 
             if (menuTextTemplate.canvasGroup != null)
             {
@@ -118,15 +179,103 @@ namespace BloodyBattleBalance.TestRoom
 
             initialized = true;
             RefreshMenu();
-            Debug.Log(
-                "3BMod created the test-room weapon menu using the native " +
+            Plugin.Log?.LogInfo(
+                "[3B65.0] menu created: " +
+                $"formal={formalGame}, " +
+                $"rootActive={menuRoot.activeInHierarchy}, " +
+                $"text={(menuText.text ?? string.Empty).Replace("\n", " | ")}.");
+            Plugin.DebugLog(
+                "3BMod created the debug menu using the native " +
                 "UI Text PopUp font and material.");
+        }
+
+        private void CreateObjectToggleButton()
+        {
+            var buttonObject = new GameObject(
+                "3BMod Toggle Test Objects",
+                typeof(RectTransform),
+                typeof(CanvasRenderer),
+                typeof(Image),
+                typeof(MMButton));
+            buttonObject.transform.SetParent(
+                menuRoot.transform,
+                false);
+            buttonObject.transform.SetAsLastSibling();
+
+            var buttonRect =
+                buttonObject.GetComponent<RectTransform>();
+            buttonRect.anchorMin = new Vector2(0f, 0f);
+            buttonRect.anchorMax = new Vector2(1f, 0f);
+            buttonRect.pivot = new Vector2(0.5f, 0f);
+            buttonRect.anchoredPosition =
+                new Vector2(0f, 14f);
+            buttonRect.sizeDelta = new Vector2(-44f, 46f);
+            buttonRect.localScale = Vector3.one;
+
+            objectToggleImage =
+                buttonObject.GetComponent<Image>();
+            objectToggleImage.raycastTarget = true;
+
+            objectToggleButton =
+                buttonObject.GetComponent<MMButton>();
+            objectToggleButton.targetGraphic =
+                objectToggleImage;
+            objectToggleButton.Confirmable = true;
+            objectToggleButton.onClick.AddListener(
+                ToggleTestObjects);
+
+            var labelObject = new GameObject(
+                "Label",
+                typeof(RectTransform),
+                typeof(CanvasRenderer),
+                typeof(TextMeshProUGUI));
+            labelObject.transform.SetParent(
+                buttonObject.transform,
+                false);
+            var labelRect =
+                labelObject.GetComponent<RectTransform>();
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(10f, 3f);
+            labelRect.offsetMax = new Vector2(-10f, -3f);
+            labelRect.localScale = Vector3.one;
+
+            objectToggleLabel =
+                labelObject.GetComponent<TextMeshProUGUI>();
+            objectToggleLabel.font = menuText.font;
+            objectToggleLabel.fontSharedMaterial =
+                menuText.fontSharedMaterial;
+            objectToggleLabel.fontSize = 22f;
+            objectToggleLabel.alignment =
+                TextAlignmentOptions.Center;
+            objectToggleLabel.color = Color.white;
+            objectToggleLabel.raycastTarget = false;
+        }
+
+        private void Update()
+        {
+            if (!initialized || formalGame || aiGoat == null)
+            {
+                return;
+            }
+
+            if (lastAiGoatActive == aiGoat.IsActive &&
+                lastAiGoatBusy == aiGoat.IsBusy &&
+                string.Equals(
+                    lastAiGoatDecision,
+                    aiGoat.DecisionLabel,
+                    StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            RefreshMenu();
         }
 
         internal void HandleInput()
         {
             if (!initialized ||
-                !TestRoomController.IsInTestRoom)
+                !IsDebugContextActive)
             {
                 return;
             }
@@ -136,9 +285,37 @@ namespace BloodyBattleBalance.TestRoom
                 return;
             }
 
-            if (Input.GetKeyDown(KeyCode.B))
+            if (!formalGame &&
+                Input.GetKeyDown(KeyCode.B))
             {
                 ToggleBloodyBattleDifficulty();
+                return;
+            }
+
+            if (!formalGame &&
+                Input.GetKeyDown(KeyCode.I))
+            {
+                aiGoat?.Toggle();
+                RefreshMenu();
+                return;
+            }
+
+            if (!formalGame &&
+                (Input.GetKeyDown(KeyCode.Alpha6) ||
+                 Input.GetKeyDown(KeyCode.Keypad6)))
+            {
+                ToggleTestObjects();
+                return;
+            }
+
+            if (formalGame)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1) ||
+                    Input.GetKeyDown(KeyCode.Keypad1))
+                {
+                    ToggleAlwaysCritical();
+                }
+
                 return;
             }
 
@@ -227,11 +404,31 @@ namespace BloodyBattleBalance.TestRoom
                     ? "血战难度：开启"
                     : "血战难度：关闭（超级困难）",
                 enabled ? EnabledColor : DisabledColor);
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B35.0] Test-room difficulty toggled: " +
                 $"bloodyBattle={enabled}, " +
                 $"difficulty={DifficultyManager.PrimaryDifficulty}, " +
                 $"savedIndex={targetIndex}.");
+        }
+
+        internal void ToggleTestObjects()
+        {
+            if (!initialized ||
+                roomController == null ||
+                !roomController.CanToggleTestObjects)
+            {
+                return;
+            }
+
+            roomController.ToggleTestObjects();
+            RefreshMenu();
+            ShowToggleFeedback(
+                roomController.TestObjectsVisible
+                    ? "Object：显示"
+                    : "Object：隐藏",
+                roomController.TestObjectsVisible
+                    ? EnabledColor
+                    : DisabledColor);
         }
 
         private void DestroyAllTarotCards()
@@ -249,7 +446,7 @@ namespace BloodyBattleBalance.TestRoom
 
         internal void ToggleAlwaysCritical()
         {
-            if (!initialized || !TestRoomController.IsInTestRoom)
+            if (!IsDebugContextActive)
             {
                 return;
             }
@@ -257,7 +454,7 @@ namespace BloodyBattleBalance.TestRoom
             alwaysCriticalEnabled = !alwaysCriticalEnabled;
             RefreshMenu();
             ShowToggleFeedback();
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod 100% critical toggle: " +
                 $"enabled={alwaysCriticalEnabled}.");
         }
@@ -283,7 +480,7 @@ namespace BloodyBattleBalance.TestRoom
             ShowToggleFeedback(
                 turretAttackEnabled ? "炮塔攻击：开" : "炮塔攻击：关",
                 turretAttackEnabled ? EnabledColor : DisabledColor);
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod ranged training dummy attack toggle: " +
                 $"enabled={turretAttackEnabled}.");
         }
@@ -395,7 +592,41 @@ namespace BloodyBattleBalance.TestRoom
             var turretState = !difficultyEnabled || rangedTurret == null
                 ? "不可用"
                 : turretAttackEnabled ? "开启" : "关闭";
+            var aiGoatActive = aiGoat != null && aiGoat.IsActive;
+            var aiGoatBusy = aiGoat != null && aiGoat.IsBusy;
+            var aiGoatDecision = aiGoat != null
+                ? aiGoat.DecisionLabel
+                : string.Empty;
+            lastAiGoatActive = aiGoatActive;
+            lastAiGoatBusy = aiGoatBusy;
+            lastAiGoatDecision = aiGoatDecision;
+            var aiGoatStateColor = aiGoatActive
+                ? ColorUtility.ToHtmlStringRGB(EnabledColor)
+                : ColorUtility.ToHtmlStringRGB(DisabledColor);
+            var aiGoatState = aiGoat == null
+                ? "不可用"
+                : aiGoatBusy
+                    ? "处理中"
+                    : aiGoatActive
+                        ? "开启 · " + aiGoatDecision
+                        : "关闭";
             var keyColor = ColorUtility.ToHtmlStringRGB(EnabledColor);
+
+            if (formalGame)
+            {
+                menuText.text =
+                    "<size=17><color=#E4D7B7>3BMOD / 血战调试</color></size>\n" +
+                    "<size=22>血战功能    <color=#E4D7B7>开启</color></size>\n" +
+                    "<size=23><color=#" + keyColor + ">[ 1 ]</color>  " +
+                    "100% 暴击    <color=#" + stateColor + ">" +
+                    state + "</color></size>\n" +
+                    "<size=23><color=#" + keyColor + ">[ Enter ]</color>  " +
+                    "spawn 控制台</size>\n" +
+                    "<size=15><color=#9D98A3>" +
+                    "Enter 打开控制台 · 测试房专属项目已隐藏" +
+                    "</color></size>";
+                return;
+            }
 
             menuText.text =
                 "<size=17><color=#E4D7B7>3BMOD / 武器试验</color></size>\n" +
@@ -414,6 +645,9 @@ namespace BloodyBattleBalance.TestRoom
                 "<size=23><color=#" + keyColor + ">[ 4 ]</color>  " +
                 "炮塔攻击    <color=#" + turretStateColor + ">" +
                 turretState + "</color></size>\n" +
+                "<size=23><color=#" + keyColor + ">[ I ]</color>  " +
+                "AI Goat    <color=#" + aiGoatStateColor + ">" +
+                aiGoatState + "</color></size>\n" +
                 "<size=23><color=#" + keyColor + ">[ N ]</color>  " +
                 "塔罗牌图鉴</size>\n" +
                 "<size=23><color=#" + keyColor + ">[ M ]</color>  " +
@@ -423,8 +657,35 @@ namespace BloodyBattleBalance.TestRoom
                 "<size=23><color=#" + keyColor + ">[ 5 ]</color>  " +
                 "销毁全部塔罗牌</size>\n" +
                 "<size=15><color=#9D98A3>" +
-                "B 切换难度 · 1 / 2 / 3 / 4 切换 · N / M 图鉴" +
+                "B 切换难度 · 1 / 2 / 3 / 4 切换 · I AI Goat · N / M 图鉴" +
                 "</color></size>";
+            RefreshObjectToggleButton();
+        }
+
+        private void RefreshObjectToggleButton()
+        {
+            if (objectToggleButton == null ||
+                objectToggleImage == null ||
+                objectToggleLabel == null)
+            {
+                return;
+            }
+
+            var available =
+                roomController != null &&
+                roomController.CanToggleTestObjects;
+            var visible =
+                available &&
+                roomController.TestObjectsVisible;
+            objectToggleButton.interactable = available;
+            objectToggleImage.color = available
+                ? visible
+                    ? new Color(0.14f, 0.28f, 0.19f, 0.96f)
+                    : new Color(0.25f, 0.23f, 0.28f, 0.96f)
+                : new Color(0.12f, 0.11f, 0.14f, 0.82f);
+            objectToggleLabel.text =
+                "<color=#F2C15A>[ 6 ]</color> 开关Object    " +
+                (visible ? "显示中" : "已隐藏");
         }
 
         private void ShowToggleFeedback()
@@ -456,14 +717,20 @@ namespace BloodyBattleBalance.TestRoom
             }
 
             alwaysCriticalEnabled = false;
+            formalGame = false;
             SetTurretAttackEnabled(true);
             initialized = false;
             player = null;
             meleeDummy = null;
             rangedTurret = null;
+            aiGoat = null;
+            roomController = null;
             collectionMenus = null;
             menuText = null;
             menuTextTemplate = null;
+            objectToggleButton = null;
+            objectToggleImage = null;
+            objectToggleLabel = null;
 
             if (menuRoot != null)
             {

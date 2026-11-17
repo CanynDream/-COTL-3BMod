@@ -113,7 +113,7 @@ namespace BloodyBattleBalance.GameModes
             PositionClone(
                 extraHard,
                 button);
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 "3BMod added the Bloody Battle difficulty button " +
                 "(Extra Hard artwork reused).");
         }

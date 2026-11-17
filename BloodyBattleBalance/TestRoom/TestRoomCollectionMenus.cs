@@ -81,7 +81,7 @@ namespace BloodyBattleBalance.TestRoom
             testData.UnlockedCoopRelics = true;
             testData.UnlockedCorruptedRelicsAndTarots = true;
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod unlocked the complete test-room collections; " +
                 $"tarots={testData.PlayerFoundTrinkets.Count}, " +
                 $"relics={testData.PlayerFoundRelics.Count}.");
@@ -148,7 +148,7 @@ namespace BloodyBattleBalance.TestRoom
                         () => AcquireTarotCard(cardType, item));
                 }
 
-                Debug.Log(
+                Plugin.DebugLog(
                     $"3BMod opened the tarot catalog with {items.Count} " +
                     "clickable entries.");
                 return true;
@@ -224,7 +224,7 @@ namespace BloodyBattleBalance.TestRoom
                         () => AcquireRelic(relicData, item));
                 }
 
-                Debug.Log(
+                Plugin.DebugLog(
                     $"3BMod opened the relic catalog with {items.Count} " +
                     "clickable entries.");
                 return true;
@@ -274,7 +274,7 @@ namespace BloodyBattleBalance.TestRoom
                 menu.OnHidden += () => OnDetailsMenuHidden(menu);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod opened the native player details menu; " +
                 $"activeTarots={tarotCount}.");
             return true;
@@ -295,7 +295,7 @@ namespace BloodyBattleBalance.TestRoom
             }
 
             TrinketManager.RemoveAllTrinkets();
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod removed all owned tarot cards; count={count}.");
             return count;
         }
@@ -309,7 +309,7 @@ namespace BloodyBattleBalance.TestRoom
 
             if (ShouldBlockGameplayInput)
             {
-                Debug.Log(
+                Plugin.DebugLog(
                     $"3BMod ignored the {catalogName} catalog shortcut " +
                     "while a collection menu is active.");
                 return false;
@@ -373,7 +373,7 @@ namespace BloodyBattleBalance.TestRoom
 
             item?.Configure(cardType);
             ShowAcquiredFeedback($"塔罗牌已获取：{cardType}");
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod acquired and equipped tarot {cardType}; " +
                 $"active={CountTarotCard(target, cardType)}.");
         }
@@ -408,7 +408,7 @@ namespace BloodyBattleBalance.TestRoom
 
             ShowAcquiredFeedback(
                 $"圣物已装备：{relicData.RelicType}");
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod unlocked and equipped relic " +
                 $"{relicData.RelicType}.");
             RefreshNativeRelicHud("equip");
@@ -506,7 +506,7 @@ namespace BloodyBattleBalance.TestRoom
             }
 
             hud.Show(0, true);
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod restored the native gameplay HUD after {source}.");
         }
 
@@ -552,7 +552,7 @@ namespace BloodyBattleBalance.TestRoom
                 relicHud.icon.enabled = true;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod refreshed the native relic HUD after {source}; " +
                 $"relic={currentRelic.RelicType}, " +
                 $"wasActive={wasActive}, " +

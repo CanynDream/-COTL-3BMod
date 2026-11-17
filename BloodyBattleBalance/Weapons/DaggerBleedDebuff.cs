@@ -93,7 +93,7 @@ namespace BloodyBattleBalance.Weapons
             }
             UpdateBloodDripVisual(layerTickDamages.Count);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod dagger bleed layer: " +
                 $"target={targetHealth.name}, " +
                 $"stacks={layerTickDamages.Count}/" +
@@ -215,7 +215,7 @@ namespace BloodyBattleBalance.Weapons
                 particle.Play(true);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod dagger bleed BloodDrip attached: " +
                 $"target={targetHealth.name}, " +
                 $"stacks={layerTickDamages.Count}, " +
@@ -239,7 +239,7 @@ namespace BloodyBattleBalance.Weapons
                 particleCount++;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod dagger bleed BloodDrip speed: " +
                 $"target={targetHealth.name}, stacks={stacks}, " +
                 $"animationSpeed={speed:F2}, particles={particleCount}.");
@@ -373,7 +373,7 @@ namespace BloodyBattleBalance.Weapons
                     targetHealth,
                     damage,
                     attacker);
-                Debug.Log(
+                Plugin.DebugLog(
                     "3BMod dagger bleed tick: " +
                     $"target={targetHealth.name}, " +
                     $"stacks={layerTickDamages.Count}, damage={damage:F3}, " +
@@ -398,7 +398,7 @@ namespace BloodyBattleBalance.Weapons
             }
             ClearBloodDripVisual();
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod dagger bleed cleared: " +
                 $"target={(targetHealth != null ? targetHealth.name : "destroyed")}, " +
                 $"previousStacks={previousStacks}, reason={reason}.");
@@ -459,7 +459,7 @@ namespace BloodyBattleBalance.Weapons
                 });
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod dagger bleed tint initialized: " +
                 $"target={target.name}, renderers={renderers.Count}, " +
                 $"maximumColor={MaximumBleedColor}.");

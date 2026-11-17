@@ -77,7 +77,7 @@ namespace BloodyBattleBalance.TestRoom
             }
             Physics2D.SyncTransforms();
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[TESTROOM-SPAWN] Restored generated object position: " +
                 $"object={name}, reason={reason}, " +
                 $"from={currentPosition}, to={spawnPosition}.");

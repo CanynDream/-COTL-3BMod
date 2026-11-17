@@ -36,6 +36,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Reference Include="System" />
     <Reference Include="BepInEx">
       <HintPath>$(GameRoot)BepInEx\core\BepInEx.dll</HintPath>
       <Private>false</Private>
@@ -141,16 +142,42 @@
     <Compile Include="Enemies\EnemyArcherRoomCoordinator.cs" />
     <Compile Include="Enemies\EnemyArcherMovementWatchdog.cs" />
     <Compile Include="Enemies\EnemyBatChargeDistanceMechanic.cs" />
+    <Compile Include="Enemies\EnemyBloodWallerBloodPoolMechanic.cs" />
+    <Compile Include="Enemies\EnemyBloodWallerRingCycleMechanic.cs" />
+    <Compile Include="Enemies\EnemyBloodWallerRingBulletMechanic.cs" />
+    <Compile Include="Enemies\EnemyBoomerangBloodTrailMechanic.cs" />
+    <Compile Include="Enemies\EnemyBulbLambBombBarrageMechanic.cs" />
+    <Compile Include="Enemies\EnemyBurrowingMoundRestoration.cs" />
+    <Compile Include="Enemies\EnemyExploderDeathVolleyMechanic.cs" />
+    <Compile Include="Enemies\EnemyForestTurretShotContinuityMechanic.cs" />
     <Compile Include="Enemies\EnemyHopperBigJumpShotMechanic.cs" />
     <Compile Include="Enemies\EnemyHopperBigTargetPursuitMechanic.cs" />
     <Compile Include="Enemies\EnemyHopperBurpVolleyMechanic.cs" />
     <Compile Include="Enemies\EnemyHopperJumpMechanic.cs" />
     <Compile Include="Enemies\EnemyHopperMortarMechanic.cs" />
+    <Compile Include="Enemies\EnemyHorizontalVerticalTurretBidirectionalMechanic.cs" />
+    <Compile Include="Enemies\EnemyHoleLowHealthBurrowMechanic.cs" />
+    <Compile Include="Enemies\EnemyOoglerTeleportAttackMechanic.cs" />
+    <Compile Include="Enemies\EnemyOoglerShadowSwapMechanic.cs" />
     <Compile Include="Enemies\EnemyJellyChargerExplosionRadiusMechanic.cs" />
     <Compile Include="Enemies\EnemyJellyChargerExplodingSpeedMechanic.cs" />
     <Compile Include="Enemies\EnemyJellyChargerHitResponseMechanic.cs" />
     <Compile Include="Enemies\EnemyJellyChargerHomingMechanic.cs" />
     <Compile Include="Enemies\EnemyJellyChargerWarmupProtectionMechanic.cs" />
+    <Compile Include="Enemies\EnemyJellySpawnerExplosiveMechanic.cs" />
+    <Compile Include="Enemies\EnemyJellySpawnerStrengtheningMechanic.cs" />
+    <Compile Include="Enemies\EnemyKebabFleshEggSummonMechanic.cs" />
+    <Compile Include="Enemies\EnemyLambFleshKebabPairMechanic.cs" />
+    <Compile Include="Enemies\EnemyLavaSnailBigEnhancementMechanic.cs" />
+    <Compile Include="Enemies\EnemyLavaSnailPersistentTrailMechanic.cs" />
+    <Compile Include="Enemies\EnemyMillipedeBodySegmentsMechanic.cs" />
+    <Compile Include="Enemies\EnemyMillipedeTrackingMechanic.cs" />
+    <Compile Include="Enemies\EnemyPatrolWormHitJumpMechanic.cs" />
+    <Compile Include="Enemies\EnemyPatrolWormLandingSlowMechanic.cs" />
+    <Compile Include="Enemies\EnemyPatrolWormVariantMechanic.cs" />
+    <Compile Include="Enemies\EnemyScuttleRingshotVolleyMechanic.cs" />
+    <Compile Include="Enemies\EnemyScuttleScoutStrengtheningMechanic.cs" />
+    <Compile Include="Enemies\EnemyScuttleTurretVolleyMechanic.cs" />
     <Compile Include="Enemies\EnemyForestMedicSpiritLinkDisplay.cs" />
     <Compile Include="Enemies\EnemyForestMedicHealLogObserver.cs" />
     <Compile Include="Enemies\EnemyForestMedicSpiritLinkMechanic.cs" />
@@ -168,7 +195,16 @@
     <Compile Include="Enemies\EnemySpiderShooterDistanceMechanic.cs" />
     <Compile Include="Enemies\EnemySpiderShooterSafeParentMechanic.cs" />
     <Compile Include="Enemies\EnemySwordsmanRoomCoordinator.cs" />
+    <Compile Include="Enemies\EnemySwordsmanWolfArmorMechanic.cs" />
     <Compile Include="Enemies\EnemyWormTurretSpikeCircleMechanic.cs" />
+    <Compile Include="Enemies\EnemyWormTurretVariantMechanic.cs" />
+    <Compile Include="Enemies\EnemyWolfTurretMirroredVolleyMechanic.cs" />
+    <Compile Include="Enemies\EnemyWinterExplodingDogBombMechanic.cs" />
+    <Compile Include="Enemies\EnemyWinterPackDogMechanic.cs" />
+    <Compile Include="Enemies\EnemyWinterScoutRollMechanic.cs" />
+    <Compile Include="Enemies\EnemySummonerLightningCrossMechanic.cs" />
+    <Compile Include="Enemies\EnemyQuadLightningSequentialRunesMechanic.cs" />
+    <Compile Include="Enemies\EnemyBurrowingTrail63DurationMarker.cs" />
     <Compile Include="TestRoom\EnemySpawnCatalog.cs" />
     <Compile Include="Weapons\BlunderbussEmptyFirePatch.cs" />
     <Compile Include="Weapons\BlunderbussAmmoRecoveryPatch.cs" />
@@ -187,6 +223,10 @@
     <Compile Include="Weapons\SwordHeavyAttackMechanic.cs" />
     <Compile Include="Weapons\ThrownAxeEnemyBulletDestroyer.cs" />
     <Compile Include="TestRoom\TestRoomController.cs" />
+    <Compile Include="TestRoom\TestRoomAiGoatController.cs" />
+    <Compile Include="TestRoom\TestRoomAiGoatEvasionPlanner.cs" />
+    <Compile Include="TestRoom\TestRoomAiGoatBehaviorTree.cs" />
+    <Compile Include="TestRoom\TestRoomAiGoatDangerCache.cs" />
     <Compile Include="TestRoom\TestRoomDirectPathingPatch.cs" />
     <Compile Include="TestRoom\DvdBarrierEyeGroup.cs" />
     <Compile Include="TestRoom\DvdBarrierLaserDamagePatch.cs" />
@@ -197,6 +237,7 @@
     <Compile Include="TestRoom\TestRoomBlunderAmmoPatch.cs" />
     <Compile Include="TestRoom\TestRoomCheatMenu.cs" />
     <Compile Include="TestRoom\TestRoomCollectionMenus.cs" />
+    <Compile Include="BloodyBattleDebugMenuController.cs" />
     <Compile Include="TestRoom\TestRoomGameplayPatches.cs" />
     <Compile Include="TestRoom\TestRoomThrownDaggerPatch.cs" />
     <Compile Include="TestRoom\TestRoomThrownAxePatch.cs" />

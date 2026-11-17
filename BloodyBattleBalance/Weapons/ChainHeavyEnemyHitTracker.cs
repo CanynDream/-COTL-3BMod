@@ -25,7 +25,7 @@ namespace BloodyBattleBalance.Weapons
 
             var state = HitStates.GetOrCreateValue(player);
             state.HitEnemy = false;
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 "3BMod chain-heavy enemy-hit gate reset.");
         }
 
@@ -67,7 +67,7 @@ namespace BloodyBattleBalance.Weapons
             }
 
             state.HitEnemy = true;
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 "3BMod chain-heavy enemy-hit gate opened: " +
                 $"target={target.name}, team={target.team}.");
         }
@@ -121,11 +121,28 @@ namespace BloodyBattleBalance.Weapons
         [HarmonyPrefix]
         private static void Prefix(
             Health __instance,
-            GameObject Attacker)
+            out float __state)
         {
-            ChainHeavyEnemyHitTracker.RecordDamage(
-                __instance,
-                Attacker);
+            __state = __instance != null
+                ? __instance.CurrentHP
+                : 0f;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(
+            Health __instance,
+            GameObject Attacker,
+            bool __result,
+            float __state)
+        {
+            if (__result &&
+                __instance != null &&
+                __instance.CurrentHP < __state)
+            {
+                ChainHeavyEnemyHitTracker.RecordDamage(
+                    __instance,
+                    Attacker);
+            }
         }
     }
 }

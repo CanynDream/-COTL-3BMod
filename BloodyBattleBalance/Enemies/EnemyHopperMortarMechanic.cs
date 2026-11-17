@@ -52,7 +52,7 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B41.5] Mortar Hopper tactics armed: " +
                 $"flight={ShorterBombDuration:F2}s, " +
                 $"closeRange={CloseRange:F2}, " +
@@ -363,7 +363,7 @@ namespace BloodyBattleBalance.Enemies
                     BombExpiryGrace
             });
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B41.5] Mortar shell launched: " +
                 $"enemy={enemy.name}, " +
                 $"time={Time.time:F3}, " +
@@ -413,7 +413,7 @@ namespace BloodyBattleBalance.Enemies
                 currentTargetPosition);
             if (targetDistance > MaximumFiringDistance)
             {
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B41.5] Mortar volley suppressed: " +
                     $"enemy={enemy.name}, " +
                     $"time={Time.time:F3}, " +
@@ -500,7 +500,7 @@ namespace BloodyBattleBalance.Enemies
                             __instance.transform.position,
                             target.transform.position)
                         : -1f;
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B41.5] Mortar charge suppressed: " +
                         $"enemy={__instance.name}, " +
                         $"time={Time.time:F3}, " +

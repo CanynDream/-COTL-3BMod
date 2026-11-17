@@ -54,7 +54,7 @@ namespace BloodyBattleBalance.Weapons
                 return;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod gauntlet-heavy hit recoil suppressed: " +
                 $"nativeKnockback={hitKnockback:F3}, playerPosition=" +
                 $"{__instance.transform.position}.");

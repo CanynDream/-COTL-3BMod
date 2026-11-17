@@ -57,7 +57,7 @@ namespace BloodyBattleBalance.Weapons
             }
 
             state.PendingFinisher = true;
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 "3BMod chain-heavy finisher queued: " +
                 "next equipped chain normal attack will use the final combo step.");
         }
@@ -115,7 +115,7 @@ namespace BloodyBattleBalance.Weapons
             weapon.StopAllCoroutines();
             WeaponCombo(weapon) = finisherIndex;
             state.PendingFinisher = false;
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 "3BMod chain-heavy finisher applied: " +
                 $"comboIndex={finisherIndex}/{combos.Count - 1}, " +
                 $"animation={combos[finisherIndex].Animation}.");
@@ -169,7 +169,7 @@ namespace BloodyBattleBalance.Weapons
             weapon.DoingHeavyAttack = false;
             weapon.CurrentAttackState = PlayerWeapon.AttackState.CanBreak;
             player.state.CURRENT_STATE = StateMachine.State.Moving;
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 "3BMod chain-heavy normal attack unlocked: " +
                 $"untouchableTimer={controller.UntouchableTimer:F3}.");
             return true;

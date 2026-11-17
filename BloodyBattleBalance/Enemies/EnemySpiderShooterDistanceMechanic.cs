@@ -88,7 +88,7 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B45.0] Scorpion Shooter safety movement armed: " +
                 "targets=104/105/106, " +
                 $"emergency={EmergencyInnerDistance:F2}/" +

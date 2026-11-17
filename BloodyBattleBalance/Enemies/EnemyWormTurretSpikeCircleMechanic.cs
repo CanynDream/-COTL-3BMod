@@ -63,7 +63,7 @@ namespace BloodyBattleBalance.Enemies
                 return;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B51.1] Sequence 83 spike circle armed: " +
                 $"target={TargetName}, directions=6, " +
                 $"spikesPerDirection={SpikesPerDirection}, " +
@@ -231,7 +231,7 @@ namespace BloodyBattleBalance.Enemies
             if (!state.LoggedApply)
             {
                 state.LoggedApply = true;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B51.1] Sequence 83 burrow wait armed: " +
                     $"enemy={enemy.name}, " +
                     $"native={state.OriginalMoveDelay:F2}s, " +
@@ -271,7 +271,7 @@ namespace BloodyBattleBalance.Enemies
                 Restore(enemy);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[3B51.1] Sequence 83 spike circle restored: " +
                 $"reason={reason}.");
         }
@@ -285,7 +285,7 @@ namespace BloodyBattleBalance.Enemies
         {
             var state = GetState(enemy);
             state.WaveIndex = 0;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B51.1] Sequence 83 first spike wave: " +
                 $"enemy={enemy.name}, time={Time.time:F3}, " +
                 $"directions={amount}, " +
@@ -313,7 +313,7 @@ namespace BloodyBattleBalance.Enemies
                 yield return null;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B51.1] Sequence 83 second spike wave: " +
                 $"enemy={enemy.name}, time={Time.time:F3}, " +
                 $"gap={WaveInterval:F1}s, " +
@@ -382,7 +382,7 @@ namespace BloodyBattleBalance.Enemies
             var directionDegrees =
                 Mathf.Atan2(direction.y, direction.x) *
                 Mathf.Rad2Deg;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B51.1] Sequence 83 spike row: " +
                 $"enemy={enemy.name}, " +
                 $"time={Time.time:F3}, " +
@@ -425,6 +425,23 @@ namespace BloodyBattleBalance.Enemies
                         "[3B51.1] Native GetSpawnSpike returned " +
                         "null; the spike row was stopped.");
                     yield break;
+                }
+
+                // GetSpawnSpike does not set this flag, while the native
+                // trail path does. Without it the spike animation can
+                // remain visible after its one-shot lifetime.
+                var deactivator =
+                    spike.GetComponentInChildren<
+                        SimpleSpineDeactivateAfterPlay>(true);
+                if (deactivator != null)
+                {
+                    deactivator.RecycleOnComplete = true;
+                }
+                else
+                {
+                    Plugin.DebugLog(
+                        "[3B51.1] Sequence 83 spike lifetime " +
+                        $"controller missing: spike={spike.name}.");
                 }
 
                 var spikeOffset =
@@ -508,7 +525,7 @@ namespace BloodyBattleBalance.Enemies
                 }
 
                 var state = GetState(__instance);
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B51.1] Sequence 83 spike circle: " +
                     $"enemy={__instance.name}, " +
                     $"time={Time.time:F3}, " +

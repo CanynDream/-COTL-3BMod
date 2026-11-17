@@ -107,7 +107,7 @@ namespace BloodyBattleBalance.Enemies
         {
             initialized = true;
             LoadPrefabs();
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B43.1] Jump Spider Big bomb/ring armed: " +
                 $"target={TargetName}, " +
                 $"ring={ProjectileCount}x{360f / ProjectileCount:F1}deg, " +
@@ -278,7 +278,7 @@ namespace BloodyBattleBalance.Enemies
             AudioManager.Instance?.PlayOneShot(
                 "event:/explosion/bomb_fuse",
                 bomb.gameObject);
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B43.1] Bomb dropped on takeoff: " +
                 $"enemy={enemy.name}, " +
                 $"position=({position.x:F2},{position.y:F2}), " +
@@ -354,7 +354,7 @@ namespace BloodyBattleBalance.Enemies
                 fired++;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B43.1] Landing ring fired: " +
                 $"enemy={enemy.name}, " +
                 $"center=({center.x:F2},{center.y:F2}), " +
@@ -444,7 +444,7 @@ namespace BloodyBattleBalance.Enemies
             }
             ActiveAttacks.Clear();
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B43.1] Runtime objects cleared: " +
                 $"reason={reason}, bombs={bombs.Length}, " +
                 $"projectiles={projectiles.Length}, " +
@@ -491,10 +491,6 @@ namespace BloodyBattleBalance.Enemies
             {
                 if (!initialized)
                 {
-                    if (operation.IsValid())
-                    {
-                        Addressables.Release(operation);
-                    }
                     return;
                 }
 
@@ -522,7 +518,7 @@ namespace BloodyBattleBalance.Enemies
                 {
                     projectilePrefab = operation.Result;
                 }
-                Debug.Log($"{successLog}: {address}.");
+                Plugin.DebugLog($"{successLog}: {address}.");
             };
         }
 

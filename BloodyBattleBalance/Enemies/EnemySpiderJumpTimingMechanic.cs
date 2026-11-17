@@ -75,7 +75,7 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B43.0] Jump spider timing armed: " +
                 "targets=101/102/103, " +
                 "cooldown=2.43/2.16/1.89s, " +
@@ -308,7 +308,7 @@ namespace BloodyBattleBalance.Enemies
             state.Applied = true;
             Active.Add(enemy);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B43.0] Jump spider timing applied: " +
                 $"enemy={enemy.name}, size={size}, " +
                 $"cooldown={state.OriginalSlamCooldown:F3}s->" +
@@ -377,7 +377,7 @@ namespace BloodyBattleBalance.Enemies
             enemy.Spine.timeScale =
                 state.OriginalSpineTimeScale *
                 state.CooldownAnimationSpeedMultiplier;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B43.3] Cooldown animation speed applied: " +
                 $"enemy={enemy.name}, " +
                 $"speed={state.CooldownAnimationSpeedMultiplier:F6}x, " +
@@ -441,7 +441,7 @@ namespace BloodyBattleBalance.Enemies
 
             if (enemy != null && wasApplied)
             {
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B43.0] Jump spider timing restored: " +
                     $"enemy={enemy.name}, reason={reason}.");
             }

@@ -179,6 +179,7 @@ namespace BloodyBattleBalance.Weapons
     internal static class HammerHeavyInstantKillPatch
     {
         [HarmonyPrefix]
+        [HarmonyPriority(Priority.Last)]
         private static void Prefix(
             Health __instance,
             GameObject Attacker,
@@ -232,7 +233,7 @@ namespace BloodyBattleBalance.Weapons
                 __state = true;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod hammer-heavy near-death roll: " +
                 $"target={__instance.name}, " +
                 $"result={result}, roll={roll}/100, " +

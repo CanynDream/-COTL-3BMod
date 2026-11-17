@@ -20,7 +20,7 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B44.0] Scorpion Shooter safe projectile parent armed: " +
                 "targets=104/105/106.");
         }
@@ -44,9 +44,13 @@ namespace BloodyBattleBalance.Enemies
             var generator = BiomeGenerator.Instance;
             if (!IsTarget(enemy))
             {
-                return generator.CurrentRoom
-                    .generateRoom
-                    .transform;
+                return generator != null &&
+                    generator.CurrentRoom != null &&
+                    generator.CurrentRoom.generateRoom != null
+                        ? generator.CurrentRoom.generateRoom.transform
+                        : enemy.transform.parent != null
+                            ? enemy.transform.parent
+                            : enemy.transform;
             }
 
             var nativeParent =

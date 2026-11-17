@@ -67,10 +67,10 @@ namespace BloodyBattleBalance.Enemies
         internal static void Initialize()
         {
             ResetRoomStates();
-            Debug.Log("[3B33.3] EnemyArcher room coordinator initialized.");
+            Plugin.DebugLog("[3B33.3] EnemyArcher room coordinator initialized.");
             if (EnableFormationSpread)
             {
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B33.3] Formation spread enabled for multiple " +
                     "archers targeting the same player.");
             }
@@ -122,7 +122,7 @@ namespace BloodyBattleBalance.Enemies
             EnemyArcher archer,
             bool allowCustomAnimation)
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B33.3] Fire token requested: " +
                 $"archer={(archer != null ? archer.name : "<none>")}, " +
                 $"available={IsArcherAvailable(archer)}, " +
@@ -270,7 +270,7 @@ namespace BloodyBattleBalance.Enemies
                     gameManager.CurrentTime);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B33.3] Cover fire ended: " +
                 $"archer={lease.Archer.name}, " +
                 $"cooldown={OwnCoverCooldownDuration:F0}s.");
@@ -398,7 +398,7 @@ namespace BloodyBattleBalance.Enemies
                 Time.time + RoomRetreatCoverInterval;
             if (cover == null)
             {
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B33.3] Archer retreated without cover: " +
                     $"archer={threatened.name}, roomArchers=" +
                     $"{room.Archers.Count}, active=" +
@@ -427,7 +427,7 @@ namespace BloodyBattleBalance.Enemies
                 }
 
                 cover.StartCoroutine(routine);
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B33.3] Cover fire started: " +
                     $"retreat={threatened.name}, " +
                     $"cover={cover.name}, " +
@@ -708,7 +708,7 @@ namespace BloodyBattleBalance.Enemies
                 if (Time.unscaledTime >= state.NextLogTime)
                 {
                     state.NextLogTime = Time.unscaledTime + 3f;
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B33.3] Formation target applied: " +
                         $"archer={archer.name}, " +
                         $"candidate={formation}, " +
@@ -993,7 +993,7 @@ namespace BloodyBattleBalance.Enemies
                     next.GrantedAt = Time.unscaledTime;
                     next.AimLane = ChooseAimLane(this);
                     Active.Add(next);
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B33.3] Fire token granted: " +
                         $"archer={next.Archer.name}, " +
                         $"kind={(next.Cover ? "cover" : "normal")}, " +

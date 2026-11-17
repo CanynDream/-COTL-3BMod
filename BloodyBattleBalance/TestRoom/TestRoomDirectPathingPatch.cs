@@ -82,7 +82,7 @@ namespace BloodyBattleBalance.TestRoom
                 if (!loggedRandomTarget)
                 {
                     loggedRandomTarget = true;
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B38.8] Test-room random island target bounded: " +
                         $"result={__result}, " +
                         $"min={insetBounds.min}, max={insetBounds.max}.");
@@ -118,7 +118,7 @@ namespace BloodyBattleBalance.TestRoom
                 if (!loggedPointValidation)
                 {
                     loggedPointValidation = true;
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B38.8] Test-room island point resolved: " +
                         $"requested={point}, inside={__result}, " +
                         $"closest={closestPoint}, " +

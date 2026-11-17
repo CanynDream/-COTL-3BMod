@@ -55,7 +55,7 @@ namespace BloodyBattleBalance.TestRoom
 
             movementEnabled = enabled;
             ApplyState();
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod melee training dummy movement toggle: " +
                 $"enabled={movementEnabled}, attackEnabled={attackEnabled}, " +
                 $"maxSpeed={guardian.maxSpeed:F2}, " +
@@ -73,7 +73,7 @@ namespace BloodyBattleBalance.TestRoom
 
             attackEnabled = enabled;
             ApplyState();
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod melee training dummy attack toggle: " +
                 $"enabled={attackEnabled}, movementEnabled={movementEnabled}, " +
                 $"maxSpeed={guardian.maxSpeed:F2}, " +

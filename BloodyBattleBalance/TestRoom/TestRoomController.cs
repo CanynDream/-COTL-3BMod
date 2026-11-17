@@ -9,9 +9,7 @@ using src.UINavigator;
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Reflection;
 using TMPro;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
@@ -35,7 +33,7 @@ namespace BloodyBattleBalance.TestRoom
         private const string TestRoomScene = "Base Biome 1";
         private static readonly Vector3 TestRoomPosition = new Vector3(1000f, 1000f, 0f);
         private const string ButtonObjectName = "3BMod Test Room";
-        private const float FloorTileSize = 2f;
+        internal const float FloorTileSize = 2f;
         private const string FloorSortingLayer = "Ground";
         private const int FloorSortingOrder = 1;
         private const float TrainingDummyMaxHealth = 1000000f;
@@ -75,6 +73,7 @@ namespace BloodyBattleBalance.TestRoom
         private Texture2D floorTileTexture;
         private UIMenuConfirmationWindow exitWindow;
         private TestRoomCheatMenu cheatMenu;
+        private TestRoomAiGoatController aiGoat;
         private TestRoomSpawnConsole spawnConsole;
         private AsyncOperationHandle<GameObject> roomAssetHandle;
         private AsyncOperationHandle<GameObject> dummyAssetHandle;
@@ -83,6 +82,7 @@ namespace BloodyBattleBalance.TestRoom
         private bool exiting;
         private bool promptOpen;
         private bool respawnPending;
+        private bool testObjectsVisible = true;
         private int sessionVersion;
         private PlayerFarming testPlayer;
         private PlayerWeapon testPlayerWeapon;
@@ -93,12 +93,28 @@ namespace BloodyBattleBalance.TestRoom
         private DifficultyManager.Difficulty originalDifficulty;
         private bool inputBindingsLogged;
         private float nextMainMenuButtonAttempt;
+        private float nextMainMenuFocusCheck;
         private bool missingMainMenuLogged;
+        private bool menuTickLogged;
         private readonly Dictionary<string, AsyncOperationHandle<GameObject>>
             spawnedEnemyAssetHandles =
                 new Dictionary<string, AsyncOperationHandle<GameObject>>();
 
         internal static bool IsInTestRoom => instance != null && instance.inTestRoom;
+
+        internal bool IsSpawnConsoleReady =>
+            inTestRoom &&
+            roomRoot != null &&
+            spawnedEnemyRoot != null;
+
+        internal bool TestObjectsVisible =>
+            testObjectsVisible;
+
+        internal bool CanToggleTestObjects =>
+            inTestRoom &&
+            (dummyRoot != null ||
+             rangedDummyRoot != null ||
+             pickupRoot != null);
         internal static GameObject TestRoomRootObject =>
             IsInTestRoom ? instance.roomRoot : null;
 
@@ -128,7 +144,9 @@ namespace BloodyBattleBalance.TestRoom
 
             instance = this;
             DontDestroyOnLoad(gameObject);
-            Plugin.Log?.LogInfo("Test-room controller initialized.");
+            Plugin.Log?.LogInfo(
+                "[3B61.0] Test-room controller created.");
+            Plugin.DebugLog("Test-room controller initialized.");
         }
 
         private void Update()
@@ -138,8 +156,25 @@ namespace BloodyBattleBalance.TestRoom
 
         internal void Tick()
         {
+            BloodyBattleBalance.BloodyBattleDebugMenuController.Tick();
+
+            if (!menuTickLogged)
+            {
+                menuTickLogged = true;
+                Plugin.Log?.LogInfo(
+                    "[3B61.0] Test-room controller Update active: " +
+                    $"scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}, " +
+                    $"inTestRoom={inTestRoom}, " +
+                    $"enabled={Plugin.EnableTestRoom}.");
+            }
+
             if (!inTestRoom)
             {
+                if (!Plugin.EnableTestRoom)
+                {
+                    return;
+                }
+
                 EnsureMainMenuButton();
                 EnsureMainMenuInputFocus();
                 return;
@@ -167,14 +202,18 @@ namespace BloodyBattleBalance.TestRoom
                 cheatMenu.HandleInput();
                 if (cheatMenu.ShouldBlockGameplayInput)
                 {
+                    aiGoat?.Halt();
                     return;
                 }
             }
 
             if (spawnConsole != null && spawnConsole.HandleInput())
             {
+                aiGoat?.Halt();
                 return;
             }
+
+            aiGoat?.Tick();
 
             if (InputManager.Gameplay.GetHeavyAttackButtonDown(player))
             {
@@ -195,12 +234,17 @@ namespace BloodyBattleBalance.TestRoom
         {
             if (buttonObject != null)
             {
+                EnsureButtonVisibility(buttonObject);
                 return;
             }
 
             buttonObject = GameObject.Find(ButtonObjectName);
-            if (buttonObject != null ||
-                Time.unscaledTime < nextMainMenuButtonAttempt)
+            if (buttonObject != null)
+            {
+                EnsureButtonVisibility(buttonObject);
+                return;
+            }
+            if (Time.unscaledTime < nextMainMenuButtonAttempt)
             {
                 return;
             }
@@ -216,6 +260,13 @@ namespace BloodyBattleBalance.TestRoom
                 return;
             }
 
+            if (Time.unscaledTime < nextMainMenuFocusCheck)
+            {
+                return;
+            }
+
+            nextMainMenuFocusCheck = Time.unscaledTime + 0.1f;
+
             if (buttonObject == null)
             {
                 buttonObject = GameObject.Find(ButtonObjectName);
@@ -223,6 +274,7 @@ namespace BloodyBattleBalance.TestRoom
                 {
                     return;
                 }
+                EnsureButtonVisibility(buttonObject);
 
                 var mainMenu = FindObjectsOfType<MainMenu>()
                     .FirstOrDefault(menu => menu != null && menu.gameObject.scene.IsValid());
@@ -277,27 +329,21 @@ namespace BloodyBattleBalance.TestRoom
             }
         }
 
-        public static void InjectMainMenuButton()
-        {
-            EnsureInstance();
-
-            var patcherPath = Path.Combine(
-                BepInEx.Paths.PatcherPluginPath,
-                "3BMod.StartupPatcher.dll");
-            var patcherType = Assembly.LoadFrom(patcherPath).GetType(
-                "BloodyBattleBalance.StartupPatcher.StartupPatcher",
-                false);
-            var callbackField = patcherType?.GetField(
-                "StartTestRoomCallback",
-                BindingFlags.Public | BindingFlags.Static);
-            callbackField?.SetValue(null, new Action(StartSession));
-        }
-
         public static void StartSession()
         {
-            EnsureInstance();
+            if (!Plugin.EnableTestRoom)
+            {
+                return;
+            }
 
-            if (instance.entering || instance.inTestRoom)
+            if (!EnsureInstance())
+            {
+                return;
+            }
+
+            if (instance == null ||
+                instance.entering ||
+                instance.inTestRoom)
             {
                 return;
             }
@@ -310,22 +356,127 @@ namespace BloodyBattleBalance.TestRoom
             EnsureInstance();
         }
 
-        private static void EnsureInstance()
+        internal static void EnsureMainMenuEntry(
+            bool force = false)
         {
-            if (instance != null)
+            if (!Plugin.EnableTestRoom ||
+                !EnsureInstance() ||
+                instance == null)
+            {
+                Plugin.Log?.LogInfo(
+                    "[3B61.0] Main-menu entry skipped: " +
+                    $"enabled={Plugin.EnableTestRoom}, " +
+                    $"instance={instance != null}.");
+                return;
+            }
+
+            if (force)
+            {
+                instance.nextMainMenuButtonAttempt = 0f;
+            }
+            instance.EnsureMainMenuButton();
+        }
+
+        public static void InjectMainMenuEntry()
+        {
+            EnsureMainMenuEntry(true);
+        }
+
+        internal static void Shutdown()
+        {
+            var controller = instance;
+            if (controller == null)
             {
                 return;
             }
 
-            Plugin.EnsureRuntimeInitialized();
+            instance = null;
+            controller.exiting = true;
+            controller.inTestRoom = false;
+            controller.entering = false;
+            controller.promptOpen = false;
+            controller.respawnPending = false;
+            controller.sessionVersion++;
+
+            try
+            {
+                if (controller.testPlayerWeapon != null &&
+                    controller.forceWeaponsCaptured)
+                {
+                    controller.testPlayerWeapon.ForceWeapons =
+                        controller.originalForceWeapons;
+                }
+
+                controller.DestroyPickupRoot();
+                controller.DestroyTrainingDummy();
+                controller.DestroyRangedTrainingDummy();
+                controller.DestroySpawnedEnemies();
+                controller.DestroyTiledFloor();
+                controller.DestroyCheatMenu();
+                controller.DestroyAiGoat();
+                TestRoomDirectPathingPatch.ResetLogState();
+
+                if (Lamb.UI.UIManager.Instance != null)
+                {
+                    Lamb.UI.UIManager.Instance.ForceBlockPause = false;
+                }
+
+                Time.timeScale = 1f;
+                SimulationManager.UnPause();
+                controller.RestoreOriginalState();
+            }
+            catch (Exception exception)
+            {
+                Plugin.Log?.LogError(
+                    "3BMod failed to shut down the test-room controller: " +
+                    exception);
+            }
+            finally
+            {
+                if (controller != null &&
+                    controller.gameObject != null)
+                {
+                    Destroy(controller.gameObject);
+                }
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (instance == this)
+            {
+                instance = null;
+            }
+        }
+
+        private static bool EnsureInstance()
+        {
+            if (instance != null)
+            {
+                return true;
+            }
+
+            if (!Plugin.EnsureRuntimeInitialized())
+            {
+                Plugin.Log?.LogError(
+                    "3BMod could not initialize the test-room controller " +
+                    "because runtime patching failed.");
+                return false;
+            }
+
             var controllerObject = new GameObject("3BMod Test Room Controller");
             DontDestroyOnLoad(controllerObject);
             instance = controllerObject.AddComponent<TestRoomController>();
+            return instance != null;
         }
 
         private static void BeginBuildTestRoom()
         {
-            EnsureInstance();
+            if (!EnsureInstance() || instance == null)
+            {
+                return;
+            }
+
             try
             {
                 instance.StartCoroutine(instance.BuildTestRoom());
@@ -348,6 +499,11 @@ namespace BloodyBattleBalance.TestRoom
 
         private void CreateMainMenuButton()
         {
+            if (!Plugin.EnableTestRoom)
+            {
+                return;
+            }
+
             if (buttonObject != null)
             {
                 return;
@@ -356,7 +512,8 @@ namespace BloodyBattleBalance.TestRoom
             var mainMenu = UIMainMenuController.Instance != null
                 ? UIMainMenuController.Instance.MainMenu
                 : null;
-            if (mainMenu == null)
+            if (mainMenu == null ||
+                !mainMenu.isActiveAndEnabled)
             {
                 mainMenu = FindObjectsOfType<MainMenu>()
                     .FirstOrDefault(menu => menu != null && menu.gameObject.scene.IsValid());
@@ -374,22 +531,37 @@ namespace BloodyBattleBalance.TestRoom
             }
 
             missingMainMenuLogged = false;
+            var playButton = mainMenu.PlayButton;
             var achievementsButton = AccessTools.Field(typeof(MainMenu), "_achievementsButton")
                 ?.GetValue(mainMenu) as Button;
             var quitButton = AccessTools.Field(typeof(MainMenu), "_quitButton")
                 ?.GetValue(mainMenu) as Button;
+            Plugin.Log?.LogInfo(
+                "[3B61.0] Main menu resolved: " +
+                $"play={DescribeButton(playButton)}, " +
+                $"achievements={DescribeButton(achievementsButton)}, " +
+                $"quit={DescribeButton(quitButton)}.");
             var existing = mainMenu.transform
                 .GetComponentsInChildren<Button>(true)
                 .FirstOrDefault(button => button.gameObject.name == ButtonObjectName);
             if (existing != null)
             {
                 buttonObject = existing.gameObject;
+                buttonObject.SetActive(true);
                 HideClonedAlerts(buttonObject);
+                BindTestRoomButton(existing);
                 ConfigureButtonNavigation(existing, achievementsButton, quitButton);
+                ForceButtonVisible(existing);
+                Plugin.Log?.LogInfo(
+                    "[3B61.0] Reused existing test-room button: " +
+                    DescribeButton(existing) + ".");
                 return;
             }
 
-            var template = achievementsButton != null ? achievementsButton : quitButton;
+            var template = FindBestButtonTemplate(
+                playButton,
+                achievementsButton,
+                quitButton);
             if (template == null)
             {
                 Plugin.Log?.LogWarning("Could not find a native main-menu button to clone.");
@@ -401,9 +573,7 @@ namespace BloodyBattleBalance.TestRoom
             clone.SetActive(false);
             HideClonedAlerts(clone);
 
-            var targetIndex = quitButton != null
-                ? quitButton.transform.GetSiblingIndex()
-                : template.transform.GetSiblingIndex() + 1;
+            var targetIndex = template.transform.GetSiblingIndex() + 1;
             clone.transform.SetSiblingIndex(targetIndex);
 
             foreach (var component in clone.GetComponentsInChildren<Component>(true))
@@ -430,19 +600,168 @@ namespace BloodyBattleBalance.TestRoom
             }
 
             label.text = "测试房间";
-            button.onClick = new Button.ButtonClickedEvent();
-            button.onClick.AddListener(StartSession);
-            ConfigureButtonNavigation(button, achievementsButton, quitButton);
+            BindTestRoomButton(button);
+            var previousButton = playButton != null
+                ? playButton
+                : template;
+            var nextButton = previousButton != null
+                ? previousButton.navigation.selectOnDown as Button
+                : quitButton;
+            ConfigureButtonNavigation(
+                button,
+                previousButton,
+                nextButton);
 
             clone.SetActive(true);
+            ForceButtonVisible(button);
             buttonObject = clone;
 
             if (template.transform.parent is RectTransform parentRect)
             {
                 LayoutRebuilder.ForceRebuildLayoutImmediate(parentRect);
             }
+            Canvas.ForceUpdateCanvases();
 
-            Plugin.Log?.LogInfo("Added the main-menu test-room button.");
+            Plugin.Log?.LogInfo(
+                "[3B61.0] Created test-room button: " +
+                DescribeButton(button) +
+                $", parent={button.transform.parent?.name ?? "<none>"}, " +
+                $"sibling={button.transform.GetSiblingIndex()}.");
+            Plugin.DebugLog("Added the main-menu test-room button.");
+        }
+
+        private static void BindTestRoomButton(Button button)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            button.onClick = new Button.ButtonClickedEvent();
+            button.onClick.AddListener(StartSession);
+            button.interactable = true;
+
+            var label = button.GetComponentInChildren<TMP_Text>(true);
+            if (label != null)
+            {
+                label.text = "测试房间";
+                label.enabled = true;
+            }
+        }
+
+        private static Button FindBestButtonTemplate(
+            params Button[] candidates)
+        {
+            if (candidates == null)
+            {
+                return null;
+            }
+
+            for (var index = 0;
+                 index < candidates.Length;
+                 index++)
+            {
+                var candidate = candidates[index];
+                if (candidate != null &&
+                    candidate.gameObject.activeInHierarchy)
+                {
+                    return candidate;
+                }
+            }
+
+            for (var index = 0;
+                 index < candidates.Length;
+                 index++)
+            {
+                if (candidates[index] != null)
+                {
+                    return candidates[index];
+                }
+            }
+            return null;
+        }
+
+        private static void EnsureButtonVisibility(
+            GameObject button)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            if (!button.activeSelf)
+            {
+                button.SetActive(true);
+            }
+
+            var selectable = button.GetComponent<Selectable>();
+            if (selectable != null)
+            {
+                selectable.interactable = true;
+            }
+        }
+
+        private static void ForceButtonVisible(Button button)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            var rect = button.transform as RectTransform;
+            if (rect != null)
+            {
+                rect.localScale = Vector3.one;
+            }
+
+            var group = button.GetComponent<CanvasGroup>();
+            if (group != null)
+            {
+                group.alpha = 1f;
+                group.interactable = true;
+                group.blocksRaycasts = true;
+                group.ignoreParentGroups = false;
+            }
+        }
+
+        private static string DescribeButton(Button button)
+        {
+            if (button == null)
+            {
+                return "<missing>";
+            }
+
+            return $"{button.name}(activeSelf={button.gameObject.activeSelf}, " +
+                $"activeInHierarchy={button.gameObject.activeInHierarchy}, " +
+                $"interactable={button.interactable})";
+        }
+
+        [HarmonyPatch(typeof(MainMenu), nameof(MainMenu.Start))]
+        private static class MainMenuStartPatch
+        {
+            [HarmonyPostfix]
+            private static void Postfix()
+            {
+                Plugin.Log?.LogInfo(
+                    "[3B61.0] MainMenu.Start postfix entered.");
+                EnsureMainMenuEntry();
+            }
+        }
+
+        [HarmonyPatch(typeof(MainMenu), "Update")]
+        private static class MainMenuUpdatePatch
+        {
+            [HarmonyPostfix]
+            private static void Postfix(MainMenu __instance)
+            {
+                if (__instance == null ||
+                    !__instance.isActiveAndEnabled)
+                {
+                    return;
+                }
+
+                EnsureMainMenuEntry();
+            }
         }
 
         private static void HideClonedAlerts(GameObject button)
@@ -482,7 +801,7 @@ namespace BloodyBattleBalance.TestRoom
                             fervourCost >= 0 &&
                             faithAmmo.CanAfford(fervourCost);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod heavy-attack readiness: unlocked={heavyUnlocked}, " +
                 $"unlimitedFervour={unlimitedFervour}, " +
                 $"fervour={currentFervour:F1}, cost={fervourCost}, " +
@@ -598,6 +917,7 @@ namespace BloodyBattleBalance.TestRoom
         {
             yield return null;
 
+            testObjectsVisible = true;
             var timeout = Time.realtimeSinceStartup + 20f;
             while (FindCurrentPlayer() == null && Time.realtimeSinceStartup < timeout)
             {
@@ -630,7 +950,7 @@ namespace BloodyBattleBalance.TestRoom
                 // arrive before FaithAmmo.Init has run. Heavy attacks then fail the
                 // unlimited-fervour affordability check and hit a null shake target.
                 faithAmmo.Init(testPlayer);
-                Debug.Log(
+                Plugin.DebugLog(
                     $"3BMod initialized FaithAmmo HUD for the test player; " +
                     $"container={(faithAmmo.Container != null)}.");
             }
@@ -661,6 +981,10 @@ namespace BloodyBattleBalance.TestRoom
                     $"3BMod could not load the test-room prefab: " +
                     $"done={roomHandle.IsDone}, status={roomHandle.Status}, " +
                     $"error={roomHandle.OperationException}");
+                if (roomHandle.IsValid())
+                {
+                    Addressables.Release(roomHandle);
+                }
                 ReturnToMainMenu();
                 yield break;
             }
@@ -688,11 +1012,11 @@ namespace BloodyBattleBalance.TestRoom
             var bounds = CalculateWalkableBounds(walkableColliders);
             walkableBounds = bounds;
             hasWalkableBounds = true;
-            var center = new Vector3(bounds.center.x, bounds.center.y, 0f);
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod boss-room bounds: center={bounds.center}, size={bounds.size}, " +
                 $"colliders={walkableColliders.Length}.");
 
+            var center = new Vector3(bounds.center.x, bounds.center.y, 0f);
             CreateTiledFloor(bounds);
 
             PlayerFarming.Location = FollowerLocation.Base;
@@ -739,7 +1063,7 @@ namespace BloodyBattleBalance.TestRoom
                 Explosion.explosionPrefab != null &&
                 Explosion.noDistortExplosionPrefab != null &&
                 LightningRingExplosion.explosionPrefab != null;
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 $"[3B39.4] Test-room projectile VFX pools ready=" +
                 $"{explosionPoolsReady}.");
             if (!explosionPoolsReady)
@@ -758,19 +1082,26 @@ namespace BloodyBattleBalance.TestRoom
             inTestRoom = true;
             CreateCheatMenu();
             entering = false;
-            Plugin.Log?.LogInfo("Entered the BloodyBattleBalance test room.");
+            Plugin.DebugLog("Entered the BloodyBattleBalance test room.");
         }
 
         private void CreateCheatMenu()
         {
             DestroyCheatMenu();
+            DestroyAiGoat();
+
+            aiGoat = gameObject.AddComponent<TestRoomAiGoatController>();
+            aiGoat.Initialize(testPlayer);
+
             var menuObject = new GameObject("3BMod Test Room Cheat Menu");
             menuObject.transform.SetParent(transform, false);
             cheatMenu = menuObject.AddComponent<TestRoomCheatMenu>();
             cheatMenu.Initialize(
                 testPlayer,
                 meleeTrainingDummy,
-                rangedTrainingTurret);
+                rangedTrainingTurret,
+                aiGoat,
+                this);
 
             var consoleObject = new GameObject("3BMod Spawn Console");
             consoleObject.transform.SetParent(transform, false);
@@ -792,6 +1123,58 @@ namespace BloodyBattleBalance.TestRoom
                 Destroy(spawnConsole.gameObject);
                 spawnConsole = null;
             }
+        }
+
+        internal void ToggleTestObjects()
+        {
+            if (!inTestRoom)
+            {
+                return;
+            }
+
+            testObjectsVisible = !testObjectsVisible;
+            ApplyTestObjectsVisibility();
+            if (testObjectsVisible &&
+                rangedTrainingTurret != null &&
+                rangedTrainingTurret.enabled)
+            {
+                rangedTrainingTurret.GetNewTarget();
+            }
+
+            Plugin.DebugLog(
+                "[3B74.1] Test-room objects toggled: " +
+                $"visible={testObjectsVisible}, " +
+                $"meleeDummy={dummyRoot != null}, " +
+                $"rangedDummy={rangedDummyRoot != null}, " +
+                $"weapons={pickupRoot != null}.");
+        }
+
+        private void ApplyTestObjectsVisibility()
+        {
+            if (dummyRoot != null)
+            {
+                dummyRoot.SetActive(testObjectsVisible);
+            }
+            if (rangedDummyRoot != null)
+            {
+                rangedDummyRoot.SetActive(testObjectsVisible);
+            }
+            if (pickupRoot != null)
+            {
+                pickupRoot.SetActive(testObjectsVisible);
+            }
+        }
+
+        private void DestroyAiGoat()
+        {
+            if (aiGoat == null)
+            {
+                return;
+            }
+
+            aiGoat.Shutdown();
+            Destroy(aiGoat);
+            aiGoat = null;
         }
 
         internal void SpawnEnemyAtPlayer(
@@ -956,7 +1339,7 @@ namespace BloodyBattleBalance.TestRoom
                 ? $"Spawned {spawnLabel} {entry.Name} at player{healthMessage}."
                 : $"Spawned {spawnedCount} x {spawnLabel} {entry.Name} at player" +
                   $"{healthMessage}.";
-            Plugin.Log?.LogInfo($"[3B32.4] {spawnMessage}");
+            Plugin.DebugLog($"[3B32.4] {spawnMessage}");
             report?.Invoke(spawnMessage);
         }
 
@@ -1012,21 +1395,21 @@ namespace BloodyBattleBalance.TestRoom
                 var dvdGroup =
                     group.AddComponent<DvdBarrierEyeGroup>();
                 dvdGroup.Initialize(bounds);
-                Plugin.Log?.LogInfo(
+                Plugin.DebugLog(
                     $"[3B39.2] Prepared DVD barrier group at " +
                     $"{group.transform.position}; removed " +
                     $"{barriers.Length - 3} non-eye group members.");
-                Debug.Log(
+                Plugin.DebugLog(
                     $"[DEBUG-3b392] Prepared DVD barrier group at " +
                     $"{group.transform.position}; barriers={barriers.Length}.");
             }
 
             var removedCount = barriers.Length - 3;
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 $"[3B39.3] Prepared {variant} barrier eye group at " +
                 $"{group.transform.position}; removed {removedCount} " +
                 $"non-eye group members.");
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[DEBUG-3b393] Prepared barrier eye group: " +
                 $"variant={variant}, position={group.transform.position}, " +
                 $"barriers={barriers.Length}, removed={removedCount}.");
@@ -1082,7 +1465,7 @@ namespace BloodyBattleBalance.TestRoom
                     .Select(map =>
                         $"{map.controllerMap?.controllerType}:{map.elementIdentifierName}")
                     .ToArray();
-                Debug.Log(
+                Plugin.DebugLog(
                     $"Test-room binding {action.Name} [{action.Id}]: " +
                     (maps.Length == 0 ? "<unbound>" : string.Join(", ", maps)));
             }
@@ -1145,7 +1528,7 @@ namespace BloodyBattleBalance.TestRoom
 
             roomComposite.GenerateGeometry();
             Physics2D.SyncTransforms();
-            Debug.Log($"3BMod refreshed room collision bounds: {roomComposite.bounds}.");
+            Plugin.DebugLog($"3BMod refreshed room collision bounds: {roomComposite.bounds}.");
         }
 
         private Bounds CalculateWalkableBounds(Collider2D[] walkableColliders)
@@ -1296,7 +1679,7 @@ namespace BloodyBattleBalance.TestRoom
             var weaponY = Mathf.Min(
                 roomBounds.max.y - 2.5f,
                 roomBounds.center.y + 10f);
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod weapon row: y={weaponY}, spacing={spacing}, " +
                 $"roomMinY={roomBounds.min.y}, roomMaxY={roomBounds.max.y}.");
 
@@ -1346,6 +1729,8 @@ namespace BloodyBattleBalance.TestRoom
                 watcher.WeaponType = WeaponTypes[index];
                 weaponPickups.Add(interaction);
             }
+
+            pickupRoot.SetActive(testObjectsVisible);
         }
 
         private IEnumerator SpawnTrainingDummy(Bounds roomBounds)
@@ -1415,11 +1800,11 @@ namespace BloodyBattleBalance.TestRoom
             dummyRoot.AddComponent<TestTrainingDummy>().Initialize(health);
             meleeTrainingDummy = dummyRoot.AddComponent<TestStationaryAttackDummy>();
             meleeTrainingDummy.Initialize(guardian);
-            dummyRoot.SetActive(true);
+            dummyRoot.SetActive(testObjectsVisible);
             var collidersBeforeVisuals = DescribeColliders(dummyRoot);
 
             var collidersAfterVisuals = DescribeColliders(dummyRoot);
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod spawned native-enemy training dummy {TrainingDummyAddress} at " +
                 $"{dummyRoot.transform.position}, layer={dummyRoot.layer}, " +
                 $"health={health.HP:F0}/{health.totalHP:F0}, " +
@@ -1532,8 +1917,8 @@ namespace BloodyBattleBalance.TestRoom
             rangedDummyRoot
                 .AddComponent<TestTrainingDummy>()
                 .Initialize(health);
-            rangedDummyRoot.SetActive(true);
-            Debug.Log(
+            rangedDummyRoot.SetActive(testObjectsVisible);
+            Plugin.DebugLog(
                 $"3BMod spawned native ranged-enemy training dummy " +
                 $"{RangedTrainingDummyAssetPath} at " +
                 $"{rangedDummyRoot.transform.position}, layer={rangedDummyRoot.layer}, " +
@@ -1616,7 +2001,7 @@ namespace BloodyBattleBalance.TestRoom
             player.HoldingAttack = false;
             player.HeavyAttackCharge = 0f;
             state.CURRENT_STATE = StateMachine.State.Idle;
-            Debug.Log($"3BMod equipped test weapon: {type}, level=1.");
+            Plugin.DebugLog($"3BMod equipped test weapon: {type}, level=1.");
 
             if (AudioManager.Instance != null)
             {
@@ -1786,6 +2171,7 @@ namespace BloodyBattleBalance.TestRoom
             DestroySpawnedEnemies();
             DestroyTiledFloor();
             DestroyCheatMenu();
+            DestroyAiGoat();
             TestRoomDirectPathingPatch.ResetLogState();
             TrinketManager.RemoveAllTrinkets();
 
@@ -1797,14 +2183,24 @@ namespace BloodyBattleBalance.TestRoom
             Time.timeScale = 1f;
             SimulationManager.UnPause();
 
-            MMTransition.Play(
-                MMTransition.TransitionType.ChangeSceneAutoResume,
-                MMTransition.Effect.BlackFade,
-                MainMenuScene,
-                2f,
-                string.Empty,
-                null,
-                RestoreOriginalState);
+            try
+            {
+                MMTransition.Play(
+                    MMTransition.TransitionType.ChangeSceneAutoResume,
+                    MMTransition.Effect.BlackFade,
+                    MainMenuScene,
+                    2f,
+                    string.Empty,
+                    null,
+                    RestoreOriginalState);
+            }
+            catch (Exception exception)
+            {
+                Plugin.Log?.LogError(
+                    "3BMod could not start the test-room exit transition: " +
+                    exception);
+                RestoreOriginalState();
+            }
         }
 
         private void RestoreOriginalState()
@@ -1819,13 +2215,19 @@ namespace BloodyBattleBalance.TestRoom
                 unlimitedFervourCaptured = false;
             }
 
-            DataManager.Instance = originalData;
-            SaveAndLoad.SAVE_SLOT = originalSaveSlot;
-            SaveAndLoad.Loaded = originalSaveLoaded;
-            DifficultyManager.ForceDifficulty(originalDifficulty);
+            if (originalData != null)
+            {
+                DataManager.Instance = originalData;
+                SaveAndLoad.SAVE_SLOT = originalSaveSlot;
+                SaveAndLoad.Loaded = originalSaveLoaded;
+                DifficultyManager.ForceDifficulty(originalDifficulty);
+            }
+
             originalData = null;
             roomRoot = null;
             floorRoot = null;
+            floorTileSprite = null;
+            floorTileTexture = null;
             hasWalkableBounds = false;
             pickupRoot = null;
             spawnedEnemyRoot = null;
@@ -1833,6 +2235,7 @@ namespace BloodyBattleBalance.TestRoom
             rangedDummyRoot = null;
             meleeTrainingDummy = null;
             rangedTrainingTurret = null;
+            testObjectsVisible = true;
             spawnConsole = null;
             exitWindow = null;
             testPlayer = null;
@@ -1852,7 +2255,7 @@ namespace BloodyBattleBalance.TestRoom
             }
             spawnedEnemyAssetHandles.Clear();
             exiting = false;
-            Plugin.Log?.LogInfo("Returned from the BloodyBattleBalance test room.");
+            Plugin.DebugLog("Returned from the BloodyBattleBalance test room.");
         }
 
         private static PlayerFarming FindCurrentPlayer()

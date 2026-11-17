@@ -39,7 +39,7 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B41.3] Big Target Hopper pursuit armed: " +
                 $"lead={LeadSeconds:F2}s, " +
                 $"maxLead={MaximumLeadDistance:F2}, " +
@@ -186,7 +186,7 @@ namespace BloodyBattleBalance.Enemies
             enemy.state.facingAngle = angle;
             TargetAngle(enemy) = angle;
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B41.3] Big Target Hopper lead applied: " +
                 $"enemy={enemy.name}, " +
                 $"target={target.name}, " +

@@ -53,7 +53,7 @@ namespace BloodyBattleBalance.Enemies
         {
             initialized = true;
             LoadProjectilePrefab();
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B43.2] Jump Spider Medium landing shot armed: " +
                 $"target={TargetName}, speed={ProjectileSpeed:F1}, " +
                 "aim=player-current-position.");
@@ -235,7 +235,7 @@ namespace BloodyBattleBalance.Enemies
             ConfigureProjectileVisuals(projectile);
             ActiveProjectiles.Add(projectile);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B43.2] Landing shot fired: " +
                 $"enemy={enemy.name}, " +
                 $"from=({center.x:F2},{center.y:F2}), " +
@@ -311,7 +311,7 @@ namespace BloodyBattleBalance.Enemies
             }
             ActiveAttacks.Clear();
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B43.2] Runtime objects cleared: " +
                 $"reason={reason}, projectiles={projectiles.Length}, " +
                 $"attacks={attacks.Length}.");
@@ -338,10 +338,6 @@ namespace BloodyBattleBalance.Enemies
         {
             if (!initialized)
             {
-                if (handle.IsValid())
-                {
-                    Addressables.Release(handle);
-                }
                 return;
             }
 
@@ -362,7 +358,7 @@ namespace BloodyBattleBalance.Enemies
             }
 
             projectilePrefab = handle.Result;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B43.2] Projectile prefab loaded: " +
                 ProjectileAddress);
         }

@@ -154,7 +154,7 @@ namespace BloodyBattleBalance.Enemies
                 PreloadAssets();
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B46.0] Spider death egg chain armed: " +
                 "97->98->99, 101->102->103, 104->105, " +
                 $"hatch={MinimumHatchSeconds:F1}-" +
@@ -377,7 +377,7 @@ namespace BloodyBattleBalance.Enemies
                 sortingLayerId,
                 sortingOrder);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B46.0] Spider death egg spawned: " +
                 $"{sourceIndex} {sourceName} -> " +
                 $"{nextIndex} {nextName}, position={spawnPosition}.");
@@ -661,7 +661,7 @@ namespace BloodyBattleBalance.Enemies
             Physics2D.SyncTransforms();
             prepared = true;
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B46.0] Spider egg ready: " +
                 $"{sourceIndex} {sourceName} -> " +
                 $"{nextIndex} {nextName}, " +
@@ -722,7 +722,7 @@ namespace BloodyBattleBalance.Enemies
             SpawnNativeHatchEffects(hiddenEnemy);
             hiddenEnemy = null;
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B46.0] Spider egg hatched: " +
                 $"{sourceIndex} {sourceName} -> " +
                 $"{nextIndex} {nextName}, elapsed={elapsed:F3}s, " +
@@ -756,7 +756,7 @@ namespace BloodyBattleBalance.Enemies
             if (breakEffectPlayed)
             {
                 HideNativeEggVisual();
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B46.0] Spider egg destroyed before hatch: " +
                     $"{sourceIndex} {sourceName} -> " +
                     $"{nextIndex} {nextName}, elapsed={elapsed:F3}s, " +
@@ -772,7 +772,7 @@ namespace BloodyBattleBalance.Enemies
                 "death",
                 "destroy",
                 "die");
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B46.0] Spider egg destroyed before hatch: " +
                 $"{sourceIndex} {sourceName} -> " +
                 $"{nextIndex} {nextName}, elapsed={elapsed:F3}s, " +
@@ -799,7 +799,7 @@ namespace BloodyBattleBalance.Enemies
             }
 
             DestroyHiddenEnemy();
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B46.0] Spider egg cancelled: " +
                 $"{sourceIndex} {sourceName} -> " +
                 $"{nextIndex} {nextName}, reason={reason}.");

@@ -100,7 +100,7 @@ namespace BloodyBattleBalance.Enemies
         internal static void Initialize()
         {
             ResetActiveDashes();
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B42.0] Dash spider tactics armed: " +
                 $"targets=97/98/99, maxConcurrent={MaximumConcurrentDashes}, " +
                 $"mediumCorrection={MediumMaximumCorrectionDegrees:F0}deg, " +
@@ -272,7 +272,7 @@ namespace BloodyBattleBalance.Enemies
                         if (!state.SlotWaitLogged)
                         {
                             state.SlotWaitLogged = true;
-                            Debug.Log(
+                            Plugin.DebugLog(
                                 "[3B42.0] Dash launch waiting for a slot: " +
                                 $"enemy={enemy.name}, active=" +
                                 $"{CountActiveDashes(enemy)}/" +
@@ -407,7 +407,7 @@ namespace BloodyBattleBalance.Enemies
             state.OriginalPursuitMaxSpeed = enemy.maxSpeed;
             enemy.maxSpeed *= MediumPursuitSpeedMultiplier;
             state.PursuitSpeedApplied = true;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B42.2] Medium spider pursuit speed reduced: " +
                 $"enemy={enemy.name}, " +
                 $"multiplier={MediumPursuitSpeedMultiplier:F2}, " +
@@ -546,7 +546,7 @@ namespace BloodyBattleBalance.Enemies
                     break;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B42.0] Dash attack prepared: " +
                 $"enemy={enemy.name}, kind={kind}, " +
                 $"attacks={enemy.NumberOfAttacks}, " +
@@ -605,7 +605,7 @@ namespace BloodyBattleBalance.Enemies
             enemy.state.facingAngle = direction;
 
             ShowTelegraph(enemy, state, direction);
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B42.0] Dash direction locked: " +
                 $"enemy={enemy.name}, kind={state.Kind}, " +
                 $"stage={state.AttackStage}, angle={direction:F2}, " +
@@ -640,7 +640,7 @@ namespace BloodyBattleBalance.Enemies
             }
             HideTelegraph(state);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B42.0] Dash launched: " +
                 $"enemy={enemy.name}, kind={state.Kind}, " +
                 $"stage={state.AttackStage}, " +
@@ -707,7 +707,7 @@ namespace BloodyBattleBalance.Enemies
                     break;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B42.0] Dash completed: " +
                 $"enemy={enemy.name}, kind={state.Kind}, " +
                 $"stage={state.AttackStage}, " +
@@ -875,7 +875,7 @@ namespace BloodyBattleBalance.Enemies
                 state.ConsecutiveMissedDashes = 0;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B42.0] Dash attack finished: " +
                 $"enemy={enemy.name}, kind={state.Kind}, " +
                 $"recovery={recovery:F2}s, reason={reason}.");
@@ -901,7 +901,7 @@ namespace BloodyBattleBalance.Enemies
                 state.OriginalSignPostAttackDuration;
             state.OverridesActive = false;
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B42.0] Dash profile restored: " +
                 $"enemy={enemy.name}, reason={reason}.");
         }
@@ -977,7 +977,7 @@ namespace BloodyBattleBalance.Enemies
             if (state.Kind == SpiderKind.Medium &&
                 state.AttackStage > 1)
             {
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B42.2] Medium second telegraph matched: " +
                     $"enemy={enemy.name}, " +
                     $"firstDash={state.LastDashDistance:F2}, " +
@@ -987,7 +987,7 @@ namespace BloodyBattleBalance.Enemies
             }
             else
             {
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B42.5] Dash telegraph predicted: " +
                     $"enemy={enemy.name}, kind={state.Kind}, " +
                     $"stage={state.AttackStage}, " +
@@ -1561,7 +1561,7 @@ namespace BloodyBattleBalance.Enemies
                 }
 
                 state.DashHit = true;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B42.0] Dash contact: " +
                     $"enemy={__instance.name}, " +
                     $"target={health.name}, " +

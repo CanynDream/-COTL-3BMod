@@ -133,11 +133,12 @@ namespace BloodyBattleBalance.Enemies
         private static int sharedDamageDepth;
 
         private static bool IsEnabled =>
+            Plugin.EnablePausedEnemyPrototypes &&
             BloodyBattleDifficulty.IsEnabled;
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B48.0] Forest Medic Spirit Link armed: " +
                 "range=unlimited, " +
                 $"duration={LinkDuration:F1}s, " +
@@ -398,7 +399,7 @@ namespace BloodyBattleBalance.Enemies
 
             state.Casting = true;
             state.NextLinkAt = Time.time + LinkCooldown;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B48.0] Spirit Link cast started: " +
                 $"medic={enemy.name}, time={Time.time:F3}, " +
                 $"targets={DescribeMembers(targets)}, " +
@@ -495,7 +496,7 @@ namespace BloodyBattleBalance.Enemies
                     Mathf.Min(
                         state.NextLinkAt,
                         Time.time + 2f);
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B48.0] Spirit Link cast failed: " +
                     "no target remained eligible.");
                 enemy.state.CURRENT_STATE =
@@ -505,7 +506,7 @@ namespace BloodyBattleBalance.Enemies
             }
 
             BeginLink(enemy, validTargets);
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B48.0] Spirit Link cast completed: " +
                 $"medic={enemy.name}, time={Time.time:F3}, " +
                 $"members={DescribeMembers(validTargets)}.");
@@ -612,7 +613,7 @@ namespace BloodyBattleBalance.Enemies
             group.Display = display;
             display.Bind(group);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B48.0] Spirit Link formed: " +
                 $"medic={caster.name}, members={members.Count}, " +
                 $"time={Time.time:F3}, " +
@@ -745,7 +746,7 @@ namespace BloodyBattleBalance.Enemies
                 display.Detach();
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B48.0] Spirit Link ended: " +
                 $"reason={reason}, " +
                 $"medic=" +
@@ -1017,7 +1018,7 @@ namespace BloodyBattleBalance.Enemies
                     $"{(member != null ? member.CurrentHP : 0f):F2}");
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B48.0] Spirit Link damage split: " +
                 $"target={(state.Target != null ? state.Target.name : "<destroyed>")}, " +
                 $"attacker={(state.Attacker != null ? state.Attacker.name : "<none>")}, " +
@@ -1077,7 +1078,7 @@ namespace BloodyBattleBalance.Enemies
                     exception);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B48.0] Native heal scheduled: " +
                 $"medic={enemy.name}, time={Time.time:F3}, " +
                 $"healDelay={HealDelay(enemy):F3}, " +
@@ -1369,7 +1370,7 @@ namespace BloodyBattleBalance.Enemies
                 {
                     __instance.simpleSpineFlash.FlashWhite(false);
                 }
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B48.0] Spirit Link cast interrupted: " +
                     $"medic={__instance.name}, time={Time.time:F3}.");
             }

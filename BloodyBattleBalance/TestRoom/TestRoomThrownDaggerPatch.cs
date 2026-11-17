@@ -90,7 +90,7 @@ namespace BloodyBattleBalance.TestRoom
                 PlaceholderObject = placeholder
             };
             BiomeGenerator.Instance = generator;
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod supplied the test room as the biome context for a thrown dagger.");
         }
 
@@ -108,7 +108,7 @@ namespace BloodyBattleBalance.TestRoom
             {
                 UnityEngine.Object.Destroy(__state.PlaceholderObject);
             }
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod restored the biome generator after spawning a thrown dagger.");
             return __exception;
         }

@@ -40,7 +40,7 @@ namespace BloodyBattleBalance.Enemies
         {
             initialized = true;
             LoadProjectilePrefab();
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B42.1] Big Dash Spider rear dash shots armed: " +
                 "native enemy projectiles spaced by tangent collider " +
                 "diameter, moving opposite to the dash at the standard " +
@@ -169,7 +169,7 @@ namespace BloodyBattleBalance.Enemies
                 if (!state.LoggedFirstShot)
                 {
                     state.LoggedFirstShot = true;
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B42.1] Dash bullet stream started: " +
                         $"enemy={enemy.name}, " +
                         $"speed={projectile.Speed:F2}, " +
@@ -354,10 +354,6 @@ namespace BloodyBattleBalance.Enemies
         {
             if (!initialized)
             {
-                if (handle.IsValid())
-                {
-                    Addressables.Release(handle);
-                }
                 return;
             }
 
@@ -391,7 +387,7 @@ namespace BloodyBattleBalance.Enemies
                 return;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B42.1] Big Dash Spider projectile loaded: " +
                 $"{ProjectileAddress}, " +
                 $"speed={EffectiveProjectileSpeed:F2}, " +

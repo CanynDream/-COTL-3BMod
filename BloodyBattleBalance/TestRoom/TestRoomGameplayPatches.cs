@@ -19,7 +19,7 @@ namespace BloodyBattleBalance.TestRoom
             testData.UnlockedUpgrades.Add(
                 UpgradeSystem.Type.PUpgrade_HeavyAttacks);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod enabled native heavy attacks in disposable test data.");
         }
     }

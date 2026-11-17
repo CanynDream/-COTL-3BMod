@@ -38,7 +38,7 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B36] EnemyScuttleSwiper dash windup protection armed: " +
                 "normal attacks deal damage without interrupting the " +
                 "SignPostAttack phase; dash direction refreshes from the " +
@@ -218,7 +218,7 @@ namespace BloodyBattleBalance.Enemies
             enemy.state.facingAngle = angle;
             GetState(enemy).WindupHitLogged = false;
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B36] ScuttleSwiper dash direction refreshed at launch: " +
                 $"enemy={enemy.name}, target={target.name}, " +
                 $"angle={angle:F2}.");
@@ -263,7 +263,7 @@ namespace BloodyBattleBalance.Enemies
                 if (!state.WindupHitLogged)
                 {
                     state.WindupHitLogged = true;
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B36] ScuttleSwiper windup sustained through " +
                         $"normal attack: enemy={__instance.name}, " +
                         $"attacker={(Attacker != null ? Attacker.name : "<none>")}, " +

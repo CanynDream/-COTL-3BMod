@@ -84,7 +84,7 @@ namespace BloodyBattleBalance.Enemies
         internal static void Initialize()
         {
             ActiveGuardians.Clear();
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B38.1] Simple Guardian combat enhancement armed: " +
                 "targets=18/19/20, " +
                 $"pursuit={PursuitSpeedMultiplier:F2}x, " +
@@ -130,7 +130,7 @@ namespace BloodyBattleBalance.Enemies
                 }
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[3B38.1] Simple Guardian enhancement " +
                 $"{(enabled ? "enabled" : "restored")} for " +
                 $"{ActiveGuardians.Count} active guardian(s).");
@@ -191,7 +191,7 @@ namespace BloodyBattleBalance.Enemies
             }
 
             state.Applied = true;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B38.1] Simple Guardian enhancement applied: " +
                 $"enemy={guardian.name}, " +
                 $"moveSpeed={MaxSpeed(guardian):F4}, " +
@@ -223,7 +223,7 @@ namespace BloodyBattleBalance.Enemies
             state.LastMeleeColliderTime = float.NegativeInfinity;
             state.Applied = false;
 
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[3B38.1] Simple Guardian enhancement restored: " +
                 $"enemy={guardian.name}.");
         }
@@ -353,7 +353,7 @@ namespace BloodyBattleBalance.Enemies
             guardian.damageColliderEvents?.SetActive(false);
             guardian.state.CURRENT_STATE = StateMachine.State.Idle;
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B38.5] First melee ended out of range; " +
                 $"forcing ring attack: enemy={guardian.name}.");
             try
@@ -485,7 +485,7 @@ namespace BloodyBattleBalance.Enemies
             if (isSecondHit && !state.LoggedSecondArea)
             {
                 state.LoggedSecondArea = true;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B38.3] Guardian melee hitbox expanded: " +
                     $"enemy={guardian.name}, segment=2, " +
                     $"radius={state.DamageCollider.radius:F4}.");
@@ -493,7 +493,7 @@ namespace BloodyBattleBalance.Enemies
             else if (!isSecondHit && !state.LoggedFirstArea)
             {
                 state.LoggedFirstArea = true;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B38.3] Guardian melee hitbox expanded: " +
                     $"enemy={guardian.name}, segment=1, " +
                     $"radius={state.DamageCollider.radius:F4}.");

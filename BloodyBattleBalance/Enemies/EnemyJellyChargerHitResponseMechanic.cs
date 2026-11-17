@@ -51,7 +51,7 @@ namespace BloodyBattleBalance.Enemies
                 return;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B52.1] Sequence 84/85 charge hit responses " +
                 "armed: " +
                 "84=interruptAndBounce, 85=immediateExplode, " +
@@ -63,14 +63,14 @@ namespace BloodyBattleBalance.Enemies
         {
             if (!enabled)
             {
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B52.1] Charge hit responses disabled.");
             }
         }
 
         internal static void Shutdown()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B52.1] Charge hit responses shut down.");
         }
 
@@ -305,7 +305,7 @@ namespace BloodyBattleBalance.Enemies
                     FortyEightBounceStrength,
                     FortyEightBounceDuration,
                     false);
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B52.1] Sequence 84 charge interrupted: " +
                     $"enemy={enemy.name}, " +
                     $"attacker={player.name}, " +
@@ -316,7 +316,7 @@ namespace BloodyBattleBalance.Enemies
                 return;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B52.1] Sequence 85 charge hit: " +
                 $"enemy={enemy.name}, " +
                 $"attacker={player.name}, " +

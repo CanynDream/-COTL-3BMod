@@ -520,7 +520,7 @@ namespace BloodyBattleBalance.Enemies
             var leadDistance = Vector3.Distance(
                 solution.Target.transform.position,
                 solution.PredictedPosition);
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 "[3B32.2] Predictive aim locked: " +
                 $"archer={archer.name}, " +
                 $"arrowSpeed={GetArrowMotion(archer)?.Speed:F2}, " +
@@ -529,7 +529,7 @@ namespace BloodyBattleBalance.Enemies
                 $"interceptTime={solution.InterceptTime:F3}, " +
                 $"leadDistance={leadDistance:F3}, " +
                 $"roomLane={solution.RoomLane}.");
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B32.2] Predictive aim locked: " +
                 $"archer={archer.name}, " +
                 $"arrowSpeed={GetArrowMotion(archer)?.Speed:F2}, " +
@@ -763,7 +763,7 @@ namespace BloodyBattleBalance.Enemies
                     return;
                 }
 
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B33.3] ShootArrowRoutine intercepted: " +
                     $"archer={__instance.name}, hasCharge={hasCharge}, " +
                     "patch=sync-postfix.");

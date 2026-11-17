@@ -60,7 +60,7 @@ namespace BloodyBattleBalance.TestRoom
                 PlaceholderObject = placeholder
             };
             BiomeGenerator.Instance = generator;
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod supplied a temporary biome generator for blunderbuss initialization.");
         }
 
@@ -78,7 +78,7 @@ namespace BloodyBattleBalance.TestRoom
             {
                 UnityEngine.Object.Destroy(__state.PlaceholderObject);
             }
-            Debug.Log("3BMod restored the biome generator after blunderbuss initialization.");
+            Plugin.DebugLog("3BMod restored the biome generator after blunderbuss initialization.");
             return __exception;
         }
     }

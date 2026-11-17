@@ -53,7 +53,7 @@ namespace BloodyBattleBalance.Weapons
                 if (state.LoggedActive)
                 {
                     state.LoggedActive = false;
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "3BMod hammer-heavy release movement ended; native " +
                         "movement handling resumed, " +
                         $"currentSpeed={controller.speed:F3}.");
@@ -66,7 +66,7 @@ namespace BloodyBattleBalance.Weapons
                 state.Active = true;
                 state.ReleaseElapsed = 0f;
                 var normalSpeed = controller.GetPlayerMaxSpeed();
-                Debug.Log(
+                Plugin.DebugLog(
                     "3BMod hammer-heavy release burst active: " +
                     $"normalSpeed={normalSpeed:F3}, " +
                     "curve=y=-10x^2+2, " +

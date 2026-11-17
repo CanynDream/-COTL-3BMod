@@ -73,7 +73,7 @@ namespace BloodyBattleBalance.TestRoom
                     transform.position)
                 : -1f;
 
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod training-dummy hit: weapon={weapon}, " +
                 $"damage={damage:F2}, attack={attackType}, flags={attackFlags}, " +
                 $"playerDistance={attackDistance:F2}.");

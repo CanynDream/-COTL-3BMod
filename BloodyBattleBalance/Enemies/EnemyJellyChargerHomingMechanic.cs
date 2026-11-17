@@ -62,7 +62,7 @@ namespace BloodyBattleBalance.Enemies
                 return;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B52.2] Sequence 84/85 charge homing " +
                 "armed: targets=Enemy Forest Charger, " +
                 "Enemy Forest Exploding Charger, " +
@@ -244,7 +244,7 @@ namespace BloodyBattleBalance.Enemies
             if (!state.LoggedStart)
             {
                 state.LoggedStart = true;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B52.2] Charge homing started: " +
                     $"enemy={enemy.name}, " +
                     $"target={state.TargetName}, " +
@@ -271,7 +271,7 @@ namespace BloodyBattleBalance.Enemies
             if (enemy != null &&
                 enemy.state != null)
             {
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B52.2] Charge homing ended: " +
                     $"enemy={enemy.name}, " +
                     $"target={state.TargetName}, " +
@@ -298,7 +298,7 @@ namespace BloodyBattleBalance.Enemies
                 FinishHoming(enemy, GetState(enemy));
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[3B52.2] Charge homing cleared: " +
                 $"reason={reason}.");
         }

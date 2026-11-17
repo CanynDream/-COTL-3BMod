@@ -5,6 +5,24 @@
 - The user is the game designer and creative decision-maker.
 - The assistant is 大肥鱼, the implementer and technical diagnostician.
 
+## Enemy identity preflight
+
+- Before implementing a numbered-enemy change, prove the full runtime identity:
+  catalog index -> Addressable key -> Prefab -> `m_Script` MonoScript -> exact
+  class and assembly. Do not infer the class from the display name or a similarly
+  named type.
+- Record that identity chain in the active task before writing field access,
+  Harmony patches, or behavior code. Read the exact class and confirm its methods
+  and fields; if the class cannot be proven, stop implementation.
+- Treat a successful build, installed Harmony patch, or listed patch method as
+  configuration evidence only. Only the exact Prefab MonoScript and compiled
+  plugin target prove that a runtime feature is addressed.
+- For a numbered-enemy feature that appears unchanged, first add diagnostics
+  that distinguish: plugin not loaded, target component not created, patch not
+  invoked, and target gate rejected. Use a game-written artifact under
+  `.test-captures/` when system logs are inaccessible. Do not request a repeat
+  test until these layers are distinguishable.
+
 ## Testing ownership
 
 - Unless the designer explicitly asks the assistant to run a specific test, the

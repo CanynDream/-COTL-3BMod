@@ -85,7 +85,7 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B41.4] Burp Hopper fan volley armed: " +
                 $"shots={ProjectileCount}, " +
                 $"targets=current+cardinal x{TargetOffsetsInBodies:F1} " +
@@ -256,7 +256,7 @@ namespace BloodyBattleBalance.Enemies
                 EnemyHopperJumpMechanic.GetPlayerBodyWidth(enemy);
             var targetSpacing =
                 bodyWidth * TargetOffsetsInBodies;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B41.4] Burp target formation: " +
                 $"enemy={enemy.name}, " +
                 $"time={Time.time:F3}, " +

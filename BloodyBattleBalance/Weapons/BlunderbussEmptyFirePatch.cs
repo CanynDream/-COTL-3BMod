@@ -48,7 +48,7 @@ namespace BloodyBattleBalance.Weapons
                 return;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod suppressed empty blunderbuss-heavy recoil: " +
                 $"ammo={(ammo != null ? ammo.blunderAmmo : 0f):F0}, " +
                 $"knockback={knockbackModifier:F2}, duration={duration:F2}s.");
@@ -112,7 +112,7 @@ namespace BloodyBattleBalance.Weapons
                 jamImage.DOScale(Vector3.one, EmptyFireJamDuration);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod empty blunderbuss fire preserved ammo recovery: " +
                 $"progress={__state:F3}s, jam={EmptyFireJamDuration:F2}s.");
         }
@@ -185,9 +185,14 @@ namespace BloodyBattleBalance.Weapons
                 return;
             }
 
+            var emptyHeavyShot =
+                heavy &&
+                !__result &&
+                __instance.blunderAmmo != null &&
+                __instance.blunderAmmo.blunderAmmo <= 0f;
             HeavyEmptyStates.GetOrCreateValue(__instance).Value =
-                heavy && !__result;
-            if (__result)
+                emptyHeavyShot;
+            if (__result || !emptyHeavyShot)
             {
                 return;
             }
@@ -203,7 +208,7 @@ namespace BloodyBattleBalance.Weapons
 
             track.TimeScale =
                 track.Animation.Duration / EmptyFireJamDuration;
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod empty blunderbuss no-ammo animation matched jam: " +
                 $"duration={track.Animation.Duration:F2}s, " +
                 $"timeScale={track.TimeScale:F2}.");
@@ -263,9 +268,8 @@ namespace BloodyBattleBalance.Weapons
     {
         private static MethodBase TargetMethod()
         {
-            var iteratorType = AccessTools.Inner(
-                typeof(PlayerWeapon),
-                "<DoBlunderHeavyAttack>d__164");
+            var iteratorType =
+                BlunderbussHeavyChargeMechanic.FindHeavyAttackIterator();
             return iteratorType != null
                 ? AccessTools.Method(iteratorType, "MoveNext")
                 : null;
@@ -298,6 +302,13 @@ namespace BloodyBattleBalance.Weapons
 
                 yield return instruction;
             }
+
+            if (!replaced)
+            {
+                Debug.LogWarning(
+                    "[3BMod] Blunderbuss empty-fire wait transpiler target " +
+                    "was not found; native wait time remains in effect.");
+            }
         }
     }
 
@@ -306,9 +317,8 @@ namespace BloodyBattleBalance.Weapons
     {
         private static MethodBase TargetMethod()
         {
-            var iteratorType = AccessTools.Inner(
-                typeof(PlayerWeapon),
-                "<DoBlunderHeavyAttack>d__164");
+            var iteratorType =
+                BlunderbussHeavyChargeMechanic.FindHeavyAttackIterator();
             return iteratorType != null
                 ? AccessTools.Method(iteratorType, "MoveNext")
                 : null;
@@ -353,6 +363,13 @@ namespace BloodyBattleBalance.Weapons
                 }
 
                 yield return instruction;
+            }
+
+            if (!replaced)
+            {
+                Debug.LogWarning(
+                    "[3BMod] Blunderbuss empty-fire recoil transpiler target " +
+                    "was not found; native recoil remains in effect.");
             }
         }
     }

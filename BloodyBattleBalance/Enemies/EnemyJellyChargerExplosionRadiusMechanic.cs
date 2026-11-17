@@ -50,7 +50,7 @@ namespace BloodyBattleBalance.Enemies
                 return;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B52.2] Sequence 85 explosion radius armed: " +
                 $"native=1.75, enhanced={EnhancedExplosionRadius:F2}.");
         }
@@ -192,7 +192,7 @@ namespace BloodyBattleBalance.Enemies
             if (!state.Logged)
             {
                 state.Logged = true;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B52.2] Sequence 85 explosion radius " +
                     $"enhanced: enemy={enemy.name}, " +
                     $"native={state.OriginalRadius:F2}, " +
@@ -234,7 +234,7 @@ namespace BloodyBattleBalance.Enemies
                 Restore(enemy);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[3B52.2] Sequence 85 explosion radius " +
                 $"restored: reason={reason}.");
         }

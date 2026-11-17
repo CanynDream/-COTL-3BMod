@@ -49,7 +49,7 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B41.0] Hopper randomized jumps armed: " +
                 $"distance={MinimumDistanceMultiplier:F2}-" +
                 $"{MaximumDistanceMultiplier:F2}x, " +
@@ -365,7 +365,7 @@ namespace BloodyBattleBalance.Enemies
                 ActiveEnemies.Add(enemy);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B41.0] Hopper jump randomized: " +
                 $"enemy={enemy.name}, " +
                 $"nativeDistance={nativeDistance:F3}, " +

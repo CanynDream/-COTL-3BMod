@@ -36,7 +36,7 @@ namespace BloodyBattleBalance.TestRoom
             // must originate from the player who was actually hit.
             AttackLocation = __instance.transform.position;
             __state = GetHealthPool(__instance);
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[DEBUG-3b392] Health.DealDamage from DVD laser: " +
                 $"immediate={dealDamageImmediately}, " +
                 $"damage={Damage:F2}, " +
@@ -76,7 +76,7 @@ namespace BloodyBattleBalance.TestRoom
             }
 
             var currentPool = GetHealthPool(__instance);
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[DEBUG-3b392] Immediate laser result: " +
                 $"success={__result}, before={__state:F2}, " +
                 $"after={currentPool:F2}.");

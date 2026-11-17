@@ -92,7 +92,7 @@ namespace BloodyBattleBalance.Weapons
             }
 
             RechargeDuration(instance) = adjustedDuration;
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod blunderbuss ammo recovery difficulty state changed: " +
                 $"enabled={enabled}, original={original.Value:F2}s, " +
                 $"active={adjustedDuration:F2}s.");

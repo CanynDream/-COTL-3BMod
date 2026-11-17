@@ -93,7 +93,7 @@ namespace BloodyBattleBalance.Enemies
             initialized = true;
             SetRemaining(1f);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B46.2] Hatch countdown halo ready: " +
                 $"segments={SegmentCount}, radius={RingRadius:F2}, " +
                 "depth=-0.50.");

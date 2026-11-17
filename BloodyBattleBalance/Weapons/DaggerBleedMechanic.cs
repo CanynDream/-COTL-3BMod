@@ -203,7 +203,7 @@ namespace BloodyBattleBalance.Weapons
             }
 
             state.LoggedReactionSuppression = true;
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod dagger bleed suppressed enemy reaction: " +
                 $"target={unit.name}, source={source}.");
         }
@@ -222,7 +222,7 @@ namespace BloodyBattleBalance.Weapons
             }
 
             state.LoggedKnockbackSuppression = true;
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod dagger bleed suppressed enemy knockback: " +
                 $"target={unit.name}, source={source}.");
         }
@@ -240,6 +240,7 @@ namespace BloodyBattleBalance.Weapons
         }
 
         [HarmonyPrefix]
+        [HarmonyPriority(Priority.High)]
         private static void Prefix(
             Health __instance,
             GameObject Attacker,
@@ -278,7 +279,7 @@ namespace BloodyBattleBalance.Weapons
                 Player = player
             };
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod dagger heavy direct damage halved: " +
                 $"target={__instance.name}, original={originalDamage:F2}, " +
                 $"applied={Damage:F2}.");

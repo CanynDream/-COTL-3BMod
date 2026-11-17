@@ -95,7 +95,7 @@ namespace BloodyBattleBalance.Weapons
                     if (__instance.DodgeQueued)
                     {
                         __instance.DodgeQueued = false;
-                        Plugin.Log?.LogInfo(
+                        Plugin.DebugLog(
                             "3BMod ignored chain-heavy dodge queued before " +
                             "invulnerability ended.");
                     }
@@ -120,7 +120,7 @@ namespace BloodyBattleBalance.Weapons
                 state.InjectedThisCall = false;
                 if (__result)
                 {
-                    Plugin.Log?.LogInfo(
+                    Plugin.DebugLog(
                         "3BMod chain-heavy roll started: " +
                         $"untouchableTimer={__instance.playerController.UntouchableTimer:F3}, " +
                         "remaining chain-heavy recovery cancelled.");

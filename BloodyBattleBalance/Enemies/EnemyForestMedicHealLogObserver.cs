@@ -20,7 +20,7 @@ namespace BloodyBattleBalance.Enemies
             expiresAt = Time.time + ObservationDuration;
             previousHp.Clear();
             SnapshotCurrentHealth();
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B48.0] Native heal observation started: " +
                 $"medic={(source != null ? source.name : "<none>")}, " +
                 $"time={Time.time:F3}, duration={ObservationDuration:F1}s.");
@@ -49,7 +49,7 @@ namespace BloodyBattleBalance.Enemies
                 if (previousHp.TryGetValue(health, out priorHp) &&
                     currentHp > priorHp + 0.001f)
                 {
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B48.0] Native heal observed: " +
                         $"medic={(source != null ? source.name : "<none>")}, " +
                         $"target={health.name}, " +

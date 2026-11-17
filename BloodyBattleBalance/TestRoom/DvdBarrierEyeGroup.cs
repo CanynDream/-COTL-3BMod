@@ -161,12 +161,12 @@ namespace BloodyBattleBalance.TestRoom
             }
 
             initialized = true;
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 $"[3B39.2] DVD barrier group armed: eyes={members.Count}, " +
                 $"speed={MovementSpeed:F1}, grayDuration={GrayDuration:F1}s, " +
                 $"bounds=({minimumX:F2},{minimumY:F2})-" +
                 $"({maximumX:F2},{maximumY:F2}).");
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[DEBUG-3b392] Armed DVD group. " +
                 $"eyes={members.Count}, " +
                 $"bounds=({minimumX:F2},{minimumY:F2})-" +
@@ -189,10 +189,10 @@ namespace BloodyBattleBalance.TestRoom
             RefreshLaserBindings();
             SetLaserDamageEnabled(false);
             UpdateLaserLines();
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 $"[3B39.2] Player laser hit; group gray for " +
                 $"{GrayDuration:F1}s, lasers={lasers.Count}.");
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[DEBUG-3b392] Laser hit accepted. " +
                 $"lasers={lasers.Count}, grayUntil={grayUntil:F2}.");
         }
@@ -255,7 +255,7 @@ namespace BloodyBattleBalance.TestRoom
                     Time.unscaledTime >= nextBoundaryLog)
                 {
                     nextBoundaryLog = Time.unscaledTime + 0.5f;
-                    Debug.Log(
+                    Plugin.DebugLog(
                         $"[DEBUG-3b392] Rectangle fallback clamped " +
                         $"eye={member.Barrier.name}, from={next}, " +
                         $"to={clamped}.");
@@ -274,7 +274,7 @@ namespace BloodyBattleBalance.TestRoom
             if (Time.unscaledTime >= nextPositionLog)
             {
                 nextPositionLog = Time.unscaledTime + 1f;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[DEBUG-3b392] DVD positions: " +
                     string.Join(
                         ", ",
@@ -335,7 +335,7 @@ namespace BloodyBattleBalance.TestRoom
                 if (Time.unscaledTime >= nextBoundaryLog)
                 {
                     nextBoundaryLog = Time.unscaledTime + 0.5f;
-                    Debug.Log(
+                    Plugin.DebugLog(
                         $"[DEBUG-3b392] Bounce from wall: " +
                         $"eye={member.Barrier.name}, " +
                         $"wall={wall.name}, layer={wall.gameObject.layer}, " +
@@ -377,10 +377,10 @@ namespace BloodyBattleBalance.TestRoom
                 member.SetLinesEnabled(true);
             }
             UpdateLaserLines();
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 $"[3B39.2] Laser damage re-enabled; " +
                 $"lasers={lasers.Count}.");
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[DEBUG-3b392] Laser damage re-enabled. " +
                 $"lasers={lasers.Count}.");
         }
@@ -772,7 +772,7 @@ namespace BloodyBattleBalance.TestRoom
             renderer.sortingOrder = 100;
             renderer.enabled = false;
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[DEBUG-3b392] DVD spark material: " +
                 $"shader={(material != null && material.shader != null ? material.shader.name : "null")}, " +
                 $"particle={(renderer.sharedMaterial != null ? renderer.sharedMaterial.name : "null")}, " +

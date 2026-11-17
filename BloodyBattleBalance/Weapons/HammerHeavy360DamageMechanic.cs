@@ -24,7 +24,7 @@ namespace BloodyBattleBalance.Weapons
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B50.0] Hammer heavy 360-degree damage armed: " +
                 "radius=native, duration=until speed bonus reaches zero.");
         }
@@ -173,7 +173,7 @@ namespace BloodyBattleBalance.Weapons
                 Swipe = swipe,
                 Radius = radius
             };
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B50.0] Hammer heavy 360 damage active: " +
                 $"player={player.name}, radius={radius:F3}, " +
                 $"duration={swipe.Duration:F3}s.");
@@ -206,7 +206,7 @@ namespace BloodyBattleBalance.Weapons
             }
             window.Swipe.gameObject.SetActive(false);
             Object.Destroy(window.Swipe.gameObject);
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B50.0] Hammer heavy 360 damage ended: " +
                 $"player={player.name}, reason={reason}, " +
                 $"radius={window.Radius:F3}.");

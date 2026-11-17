@@ -43,7 +43,7 @@ namespace BloodyBattleBalance.Enemies
         {
             initialized = true;
             LoadProjectilePrefab();
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B41.2] Big Hopper jump shot armed: " +
                 "one straight projectile toward the pursued " +
                 "player's current position.");
@@ -91,10 +91,6 @@ namespace BloodyBattleBalance.Enemies
         {
             if (!initialized)
             {
-                if (handle.IsValid())
-                {
-                    Addressables.Release(handle);
-                }
                 return;
             }
 
@@ -114,7 +110,7 @@ namespace BloodyBattleBalance.Enemies
             }
 
             projectilePrefab = handle.Result;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B41.2] Big Hopper standard projectile loaded: " +
                 $"{StandardProjectileAddress}.");
         }
@@ -262,7 +258,7 @@ namespace BloodyBattleBalance.Enemies
             if (projectilePrefab == null)
             {
                 LoadProjectilePrefab();
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B41.2] Big Hopper jump shot skipped: " +
                     "standard projectile is not loaded yet.");
                 return;
@@ -311,7 +307,7 @@ namespace BloodyBattleBalance.Enemies
                     DataManager.Instance.ProjectileMoveSpeedMultiplier;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B41.2] Big Hopper pursuit jump shot: " +
                 $"enemy={enemy.name}, " +
                 $"time={Time.time:F3}, " +

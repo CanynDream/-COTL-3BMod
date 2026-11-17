@@ -38,7 +38,7 @@ namespace BloodyBattleBalance.Weapons
             state.LaterSegmentBonus = 0f;
             state.PendingHitCount = 0;
             state.TargetsHitThisFrame.Clear();
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod gauntlet-heavy damage ramp reset for new heavy.");
         }
 
@@ -56,6 +56,8 @@ namespace BloodyBattleBalance.Weapons
                 target.isPlayer ||
                 target.isPlayerAlly ||
                 !target.enabled ||
+                target.invincible ||
+                target.untouchable ||
                 target.CurrentHP <= 0f)
             {
                 return;
@@ -93,7 +95,7 @@ namespace BloodyBattleBalance.Weapons
                 state.PendingHitCount++;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod gauntlet-heavy damage ramp applied: " +
                 $"target={target.name}, segment={segment}, " +
                 $"attack={attackType}, " +

@@ -29,14 +29,14 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B52.2] Sequence 85 pre-charge " +
                 "self-explosion guard armed.");
         }
 
         internal static void Shutdown()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B52.2] Sequence 85 pre-charge " +
                 "self-explosion guard shut down.");
         }
@@ -176,7 +176,7 @@ namespace BloodyBattleBalance.Enemies
                 if (!state.LoggedSkip)
                 {
                     state.LoggedSkip = true;
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B52.2] Sequence 85 pre-charge " +
                         $"self-explosion suppressed: " +
                         $"enemy={__instance.name}, " +

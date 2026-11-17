@@ -49,7 +49,7 @@ namespace BloodyBattleBalance.Weapons
             ClearCriticalVisual(weapon, state);
             state.BlockedEnemyMelee = false;
             state.CriticalSoundPlayed = false;
-            Debug.Log("3BMod sword-heavy charge armed: blockedMelee=false.");
+            Plugin.DebugLog("3BMod sword-heavy charge armed: blockedMelee=false.");
         }
 
         internal static bool IsChargingSwordHeavy(PlayerWeapon weapon)
@@ -199,7 +199,7 @@ namespace BloodyBattleBalance.Weapons
                 state.CriticalSoundPlayed = true;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod sword-heavy critical star displayed: " +
                 $"activatedByMechanic={state.ActivatedCriticalVisual}, " +
                 $"soundPlayed={state.CriticalSoundPlayed}.");
@@ -325,7 +325,7 @@ namespace BloodyBattleBalance.Weapons
 
             __result = false;
             SwordHeavyAttackMechanic.RecordBlockedEnemyMelee(weapon);
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod sword-heavy charge blocked enemy melee: " +
                 $"attacker={Attacker.name}, attackType={AttackType}, " +
                 "criticalArmed=true.");
@@ -348,7 +348,7 @@ namespace BloodyBattleBalance.Weapons
             var weapon = player != null ? player.playerWeapon : null;
             if (!SwordHeavyAttackMechanic.TryConsumeBlockedEnemyMelee(weapon))
             {
-                Debug.Log(
+                Plugin.DebugLog(
                     "3BMod sword heavy swipe not forced: no blocked enemy " +
                     "melee during this charge.");
                 return;
@@ -356,7 +356,7 @@ namespace BloodyBattleBalance.Weapons
 
             var normalHeavyDamage =
                 SwordHeavyAttackMechanic.ApplySpecialCritical(__instance);
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod sword heavy swipe forced to special critical after " +
                 $"immune melee hit: normalHeavyDamage={normalHeavyDamage:F2}, " +
                 $"swipeDamage={__instance.Damage:F2}, expectedTotalDamage=" +

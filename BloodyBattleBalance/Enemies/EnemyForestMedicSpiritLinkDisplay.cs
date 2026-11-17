@@ -152,7 +152,7 @@ namespace BloodyBattleBalance.Enemies
                 });
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B48.0] Spirit Link buff icons created: " +
                 $"count={icons.Count}, " +
                 $"sprite={(buffIcon != null ? buffIcon.name : "<null>")}.");
@@ -194,7 +194,7 @@ namespace BloodyBattleBalance.Enemies
             if (!loggedIconSource)
             {
                 loggedIconSource = true;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B48.0] Spirit Link icon source: " +
                     $"atlas={(atlas != null ? atlas.name : "<null>")}, " +
                     $"sprite={(buffIcon != null ? buffIcon.name : "<null>")}.");
@@ -306,7 +306,7 @@ namespace BloodyBattleBalance.Enemies
                 names.Add(
                     shader.GetPropertyName(index));
             }
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B48.0] Spine outline shader ready: " +
                 $"name={shader.name}, " +
                 $"properties=[{string.Join(", ", names.ToArray())}].");
@@ -339,7 +339,7 @@ namespace BloodyBattleBalance.Enemies
                 }
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B48.0] Spirit Link white outlines attached: " +
                 $"count={outlines.Count}, " +
                 $"shader={outlineShader.name}, " +

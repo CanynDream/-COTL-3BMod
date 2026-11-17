@@ -135,12 +135,13 @@ namespace BloodyBattleBalance.Enemies
         private static bool allowNativeChase;
 
         private static bool IsEnabled =>
+            Plugin.EnablePausedEnemyPrototypes &&
             BloodyBattleDifficulty.IsEnabled;
 
         internal static void Initialize()
         {
             initialized = true;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B49.0] Forest Summoner volley armed: " +
                 $"target={TargetName}, " +
                 $"summonEntry=Enemy Forest Swordsman x" +
@@ -272,7 +273,7 @@ namespace BloodyBattleBalance.Enemies
                 });
             ActiveSummoners.Add(enemy);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B49.0] Forest Summoner queue armed: " +
                 $"enemy={enemy.name}, " +
                 $"entries={enhanced.Length}, " +
@@ -617,7 +618,7 @@ namespace BloodyBattleBalance.Enemies
                 {
                     victim.OnDie -= onSpawnedDied;
                 }
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B49.0] Summon slot emptied: " +
                     $"enemy={enemy.name}, " +
                     $"slot={slot.Index}, " +
@@ -633,7 +634,7 @@ namespace BloodyBattleBalance.Enemies
                 loot.SetAllowExtraItems(false);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B49.0] Forest Summoner summoned: " +
                 $"slot={slot.Index}, " +
                 $"enemy={spawned.name}, " +
@@ -832,7 +833,7 @@ namespace BloodyBattleBalance.Enemies
                 enemy,
                 centerAngle + SideArrowOffsetDegrees);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B49.0] Forest Summoner three-way volley: " +
                 $"enemy={enemy.name}, " +
                 $"center={centerAngle:F2}, " +
@@ -899,7 +900,7 @@ namespace BloodyBattleBalance.Enemies
             }
             ActiveSummoners.Clear();
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B49.0] Runtime objects cleared: " +
                 $"reason={reason}, " +
                 $"projectiles={projectiles.Length}, " +
@@ -966,31 +967,6 @@ namespace BloodyBattleBalance.Enemies
                     .TrimEnd();
             }
             return name;
-        }
-
-        private static void ClearPooledArrowTrails(
-            Projectile projectile)
-        {
-            if (!IsEnabled ||
-                projectile == null ||
-                !string.Equals(
-                    NormalizeTargetName(
-                        projectile.gameObject.name),
-                    "Arrow_Hitback",
-                    StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            foreach (var trail in
-                projectile.GetComponentsInChildren<Ara.AraTrail>(
-                    true))
-            {
-                if (trail != null)
-                {
-                    trail.Clear();
-                }
-            }
         }
 
         [HarmonyPatch(
@@ -1083,18 +1059,6 @@ namespace BloodyBattleBalance.Enemies
 
                 FireThreeWayVolley(__instance);
                 return false;
-            }
-        }
-
-        [HarmonyPatch(
-            typeof(Projectile),
-            "OnEnable")]
-        private static class ProjectileEnablePatch
-        {
-            private static void Postfix(
-                Projectile __instance)
-            {
-                ClearPooledArrowTrails(__instance);
             }
         }
 

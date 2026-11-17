@@ -27,7 +27,7 @@ namespace BloodyBattleBalance.TestRoom
                 return true;
             }
 
-            Debug.Log($"3BMod intercepted test weapon pickup: {marker.WeaponType}.");
+            Plugin.DebugLog($"3BMod intercepted test weapon pickup: {marker.WeaponType}.");
             TestRoomController.HandleWeaponPicked(marker.WeaponType, state);
             HideWeaponPrompt(__instance);
             return false;

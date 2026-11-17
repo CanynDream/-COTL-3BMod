@@ -70,7 +70,7 @@ namespace BloodyBattleBalance.Enemies
         internal static void Initialize()
         {
             ResetRoomStates();
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B34.0] EnemySwordsman rotation duel initialized: " +
                 $"maximumReservations={MaximumChargeReservations}, " +
                 $"maximumOpportunities={MaximumConcurrentOpportunities}, " +
@@ -241,7 +241,7 @@ namespace BloodyBattleBalance.Enemies
             holder.OpportunityArmed = false;
             room.Pending.Add(lease);
             room.Update(swordsman);
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B34.0] Attack requested: " +
                 $"swordsman={swordsman.name}, " +
                 $"roomSwordsmen={room.Swordsmen.Count}, " +
@@ -327,7 +327,7 @@ namespace BloodyBattleBalance.Enemies
                     Time.time + HandoffDelay;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[3B34.0] Attack {(completed ? "completed" : "cancelled")}: " +
                 $"swordsman={(lease.Swordsman != null ? lease.Swordsman.name : "<none>")}, " +
                 $"kind={(lease.Opportunity ? "opportunity" : "pursuit")}, " +
@@ -473,7 +473,7 @@ namespace BloodyBattleBalance.Enemies
             }
 
             state.NextLogTime = Time.unscaledTime + 3f;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B34.0] Reserve formation applied: " +
                 $"swordsman={swordsman.name}, " +
                 $"candidate={formation}, " +
@@ -636,7 +636,7 @@ namespace BloodyBattleBalance.Enemies
             room.Active.Add(lease);
             room.NextOpportunityTime =
                 Time.unscaledTime + OpportunityStagger;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B34.0] Opportunity attack triggered: " +
                 $"swordsman={swordsman.name}, " +
                 $"distance={distance:F2}, " +
@@ -664,7 +664,7 @@ namespace BloodyBattleBalance.Enemies
             MaxAttackDelayField?.SetValue(swordsman, -0.01f);
             RepathTimerField?.SetValue(swordsman, 0f);
             swordsman.state.CURRENT_STATE = StateMachine.State.Idle;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B34.0] Opportunity attack prepared immediately: " +
                 $"swordsman={swordsman.name}, " +
                 $"state={swordsman.state.CURRENT_STATE}.");
@@ -886,7 +886,7 @@ namespace BloodyBattleBalance.Enemies
             lease.Committed = true;
             lease.CommittedAt = Time.unscaledTime;
             lease.Room.NextAttackTime = Time.time;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B34.0] Rotation opened at windup: " +
                 $"swordsman={lease.Swordsman.name}, " +
                 $"reserved={lease.Room.CountReservations()}/" +
@@ -949,7 +949,7 @@ namespace BloodyBattleBalance.Enemies
             holder.OriginalMaxSpeed = swordsman.maxSpeed;
             holder.PursuitSpeedActive = true;
             swordsman.maxSpeed *= PursuitSpeedMultiplier;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B34.1] Pursuit speed applied: " +
                 $"swordsman={swordsman.name}, " +
                 $"maxSpeed={holder.OriginalMaxSpeed:F4}->" +
@@ -987,7 +987,7 @@ namespace BloodyBattleBalance.Enemies
 
             swordsman.maxSpeed = holder.OriginalMaxSpeed;
             holder.PursuitSpeedActive = false;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B34.1] Pursuit speed restored: " +
                 $"swordsman={swordsman.name}, " +
                 $"maxSpeed={swordsman.maxSpeed:F4}.");
@@ -1215,7 +1215,7 @@ namespace BloodyBattleBalance.Enemies
                     next.NextProgressCheckTime =
                         next.GrantedAt + MonitorInterval;
                     Active.Add(next);
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B34.0] Attack granted: " +
                         $"swordsman={next.Swordsman.name}, " +
                         $"reserved={CountReservations()}/" +

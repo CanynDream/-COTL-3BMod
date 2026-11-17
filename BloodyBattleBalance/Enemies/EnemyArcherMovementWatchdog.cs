@@ -116,7 +116,7 @@ namespace BloodyBattleBalance.Enemies
                 target.transform.position;
             watchdog.lastShootDelay = float.NaN;
             watchdog.lastCloseCombatCooldown = float.NaN;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B33.3] Dodge recovery watchdog armed: " +
                 $"archer={target.name}.");
         }
@@ -141,7 +141,7 @@ namespace BloodyBattleBalance.Enemies
             watchdog.monitoring = true;
             watchdog.trackingRetreat = true;
             watchdog.retreatStartedAt = Time.time;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B33.3] Retreat recovery watchdog armed: " +
                 $"archer={target.name}.");
         }
@@ -211,7 +211,7 @@ namespace BloodyBattleBalance.Enemies
                 return;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B33.3] Recovering stalled post-dodge Archer: " +
                 $"archer={archer.name}, " +
                 $"state={archer.state.CURRENT_STATE}, " +
@@ -431,7 +431,7 @@ namespace BloodyBattleBalance.Enemies
             {
                 if (DoWaitForTargetMethod != null)
                 {
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B33.3] Restarting targeting after retreat: " +
                         $"archer={archer.name}.");
                     DoWaitForTargetMethod.Invoke(archer, null);

@@ -107,7 +107,7 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B40.2] EnemyBat charge tactics armed: " +
                 $"maxConcurrent={MaximumConcurrentCharges}, " +
                 $"stagger={ChargeStartStagger:F2}s, " +
@@ -326,7 +326,7 @@ namespace BloodyBattleBalance.Enemies
             state.Reserved = true;
             state.ReservedAt = now;
             nextChargeStartAt = now + ChargeStartStagger;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B40.2] EnemyBat charge start reserved: " +
                 $"enemy={enemy.name}, active={active + 1}/" +
                 $"{MaximumConcurrentCharges}.");
@@ -360,7 +360,7 @@ namespace BloodyBattleBalance.Enemies
                 }
                 state.VariantPrepared = true;
                 state.SecondDashForceRestored = false;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B40.2] Flying Hopper pattern selected: " +
                     $"enemy={enemy.name}, " +
                     $"pattern={(state.HopperDoubleDash ? "double" : "single")}, " +
@@ -374,7 +374,7 @@ namespace BloodyBattleBalance.Enemies
                 state.OriginalAttackForce = enemy.AttackForce;
                 enemy.AttackForce *= BigSpikerForceMultiplier;
                 state.VariantPrepared = true;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B40.2] Big Spiker heavy charge prepared: " +
                     $"enemy={enemy.name}, force={enemy.AttackForce:F1}.");
                 return;
@@ -386,7 +386,7 @@ namespace BloodyBattleBalance.Enemies
                 state.OriginalAttackCount = enemy.NumAttacks;
                 enemy.NumAttacks = Mathf.Max(3, enemy.NumAttacks);
                 state.VariantPrepared = true;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B40.2] Spiker Variant prepared three-charge pattern: " +
                     $"enemy={enemy.name}, attacks={enemy.NumAttacks}.");
             }
@@ -407,7 +407,7 @@ namespace BloodyBattleBalance.Enemies
 
             enemy.AttackForce = state.OriginalAttackForce;
             state.SecondDashForceRestored = true;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B40.2] Flying Hopper second dash restored force: " +
                 $"enemy={enemy.name}, force={enemy.AttackForce:F1}.");
         }
@@ -469,7 +469,7 @@ namespace BloodyBattleBalance.Enemies
                         now + SpikeCounterDuration;
                     PlaySpikeAnimation(enemy);
                     enemy.damageColliderEvents.SetActive(true);
-                    Debug.Log(
+                    Plugin.DebugLog(
                         "[3B40.2] Spiker counter damage window: " +
                         $"enemy={enemy.name}, distance={distance:F2}.");
                 }
@@ -515,7 +515,7 @@ namespace BloodyBattleBalance.Enemies
                     SpikeWarningDuration + SpikeCounterDuration);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B40.2] Spiker close-range counter warning: " +
                 $"enemy={enemy.name}, distance={distance:F2}, " +
                 $"triggerRange={triggerRange:F2}, " +
@@ -751,7 +751,7 @@ namespace BloodyBattleBalance.Enemies
 
             state.VariantPrepared = false;
             state.Reserved = false;
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B40.2] EnemyBat variant restored: " +
                 $"enemy={enemy.name}, reason={reason}.");
         }

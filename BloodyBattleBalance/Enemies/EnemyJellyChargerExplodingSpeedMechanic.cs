@@ -50,7 +50,7 @@ namespace BloodyBattleBalance.Enemies
                 return;
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B52.2] Sequence 85 charge speed armed: " +
                 $"native=0.50, enhanced=0.40, " +
                 $"multiplier={ChargeSpeedMultiplier:F2}.");
@@ -194,7 +194,7 @@ namespace BloodyBattleBalance.Enemies
             if (!state.Logged)
             {
                 state.Logged = true;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B52.2] Sequence 85 charge speed " +
                     $"reduced: enemy={enemy.name}, " +
                     $"native={state.OriginalChargeSpeed:F2}, " +
@@ -237,7 +237,7 @@ namespace BloodyBattleBalance.Enemies
                 Restore(enemy);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 $"[3B52.2] Sequence 85 charge speed " +
                 $"restored: reason={reason}.");
         }

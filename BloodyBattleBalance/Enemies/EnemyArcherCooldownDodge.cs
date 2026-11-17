@@ -68,6 +68,7 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Shutdown()
         {
+            SetDifficultyEnabled(false);
             ghostShader = null;
             ghostShaderLoadRequested = false;
             if (ghostShaderHandle.IsValid())
@@ -75,6 +76,31 @@ namespace BloodyBattleBalance.Enemies
                 Addressables.Release(ghostShaderHandle);
             }
             ghostShaderHandle = default(AsyncOperationHandle<Shader>);
+        }
+
+        internal static void SetDifficultyEnabled(bool enabled)
+        {
+            if (enabled)
+            {
+                return;
+            }
+
+            var archers =
+                UnityEngine.Object.FindObjectsOfType<EnemyArcher>();
+            for (var index = 0; index < archers.Length; index++)
+            {
+                var archer = archers[index];
+                if (archer == null)
+                {
+                    continue;
+                }
+
+                DodgeState state;
+                if (States.TryGetValue(archer, out state))
+                {
+                    RestoreDodgeInvincibility(archer, state);
+                }
+            }
         }
 
         private static void EnsureGhostShaderLoaded()
@@ -98,7 +124,7 @@ namespace BloodyBattleBalance.Enemies
                 handle.Result.isSupported)
             {
                 ghostShader = handle.Result;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B32.5] Loaded EnemyArcher ghost shader: " +
                     ghostShader.name + ".");
                 return;
@@ -361,6 +387,8 @@ namespace BloodyBattleBalance.Enemies
                 var state = GetState(__instance);
                 state.NextDodgeTime = 0f;
                 state.DodgeInvulnerableUntil = 0f;
+                state.DodgeInvincibilityApplied = false;
+                state.OriginalDodgeInvincibility = false;
                 state.ControlSuppressionLogged = false;
                 state.CooldownSkipLogged = false;
                 EnemyArcherRoomCoordinator.ConfigureArcherShotPacing(
@@ -394,7 +422,7 @@ namespace BloodyBattleBalance.Enemies
                     {
                         state.CooldownSkipLogged = true;
                         var remaining = state.NextDodgeTime - Time.time;
-                        Debug.Log(
+                        Plugin.DebugLog(
                             "[3B32.5] Archer dodge skipped by cooldown: " +
                             $"archer={__instance.name}, " +
                             $"remaining={remaining:F2}s, " +
@@ -423,7 +451,7 @@ namespace BloodyBattleBalance.Enemies
                     if (!state.ControlSuppressionLogged)
                     {
                         state.ControlSuppressionLogged = true;
-                        Debug.Log(
+                        Plugin.DebugLog(
                             "[3B32.5] Archer auto-dodge suppressed: " +
                             $"archer={__instance.name}, " +
                             $"reason={suppressionReason}.");
@@ -448,8 +476,11 @@ namespace BloodyBattleBalance.Enemies
                     : 1f;
                 state.DodgeInvulnerableUntil =
                     Time.time + dodgeDuration / spineTimeScale;
+                state.OriginalDodgeInvincibility =
+                    __instance.health.invincible;
+                state.DodgeInvincibilityApplied = true;
                 __instance.health.invincible = true;
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B32.5] EnemyArcher normal attack " +
                     $"dodged: archer={__instance.name}, " +
                     $"player={player.name}, attackType={AttackType}, " +
@@ -461,6 +492,7 @@ namespace BloodyBattleBalance.Enemies
         [HarmonyPatch(typeof(Health), nameof(Health.DealDamage))]
         private static class DodgeDamageGuardPatch
         {
+            [HarmonyPriority(Priority.First)]
             private static bool Prefix(
                 Health __instance,
                 GameObject Attacker,
@@ -488,7 +520,7 @@ namespace BloodyBattleBalance.Enemies
                     return true;
                 }
 
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B32.5] Blocked damage during Archer dodge: " +
                     $"archer={archer.name}, attacker=" +
                     $"{(Attacker != null ? Attacker.name : "<none>")}, " +
@@ -527,7 +559,7 @@ namespace BloodyBattleBalance.Enemies
 
                 var state = GetState(archer);
                 var remaining = Mathf.Max(0f, state.NextDodgeTime - Time.time);
-                Debug.Log(
+                Plugin.DebugLog(
                     "[3B32.5] Archer hit result: " +
                     $"archer={archer.name}, result={__result}, " +
                     $"hp={__state:F2}->{__instance.HP:F2}, " +
@@ -542,8 +574,57 @@ namespace BloodyBattleBalance.Enemies
         {
             internal float NextDodgeTime;
             internal float DodgeInvulnerableUntil;
+            internal bool DodgeInvincibilityApplied;
+            internal bool OriginalDodgeInvincibility;
             internal bool ControlSuppressionLogged;
             internal bool CooldownSkipLogged;
+        }
+
+        private static void RestoreDodgeInvincibility(
+            EnemyArcher archer,
+            DodgeState state)
+        {
+            if (state == null ||
+                !state.DodgeInvincibilityApplied ||
+                archer == null ||
+                archer.health == null)
+            {
+                return;
+            }
+
+            if (archer.health.invincible)
+            {
+                archer.health.invincible =
+                    state.OriginalDodgeInvincibility;
+            }
+            state.DodgeInvincibilityApplied = false;
+            state.DodgeInvulnerableUntil = 0f;
+            state.OriginalDodgeInvincibility = false;
+        }
+
+        [HarmonyPatch(
+            typeof(UnitObject),
+            nameof(UnitObject.Update))]
+        private static class RestoreDodgeInvincibilityPatch
+        {
+            private static void Postfix(UnitObject __instance)
+            {
+                var archer = __instance as EnemyArcher;
+                if (archer == null)
+                {
+                    return;
+                }
+
+                DodgeState state;
+                if (States.TryGetValue(archer, out state) &&
+                    state.DodgeInvincibilityApplied &&
+                    Time.time >= state.DodgeInvulnerableUntil)
+                {
+                    RestoreDodgeInvincibility(
+                        archer,
+                        state);
+                }
+            }
         }
     }
 }

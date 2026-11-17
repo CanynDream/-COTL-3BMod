@@ -1,5 +1,7 @@
 using HarmonyLib;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
@@ -128,7 +130,7 @@ namespace BloodyBattleBalance.Weapons
             RestoreRechargeVisual(
                 weapon.blunderAmmo,
                 state.RechargeBeforeShot);
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 "3BMod blunderbuss shot preserved ammo recovery: " +
                 $"progress={state.RechargeBeforeShot:F3}s, " +
                 $"ammo={weapon.blunderAmmo.blunderAmmo:F0}/" +
@@ -152,7 +154,7 @@ namespace BloodyBattleBalance.Weapons
             var chargeTime =
                 (scale - MinimumAimingScale) / 2f;
             var scaledDamage = nativeDamage * multiplier;
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod blunderbuss-heavy curve sample: " +
                 $"scale={scale:F4}, chargeTime={chargeTime:F4}s, " +
                 $"multiplier={multiplier * 100f:F2}%, " +
@@ -174,7 +176,7 @@ namespace BloodyBattleBalance.Weapons
         {
             var scale = MinimumAimingScale + chargeTime * 2f;
             var multiplier = GetDamageMultiplier(scale);
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod blunderbuss-heavy curve checkpoint: " +
                 $"time={chargeTime:F3}s, scale={scale:F3}, " +
                 $"multiplier={multiplier * 100f:F1}%.");
@@ -233,7 +235,7 @@ namespace BloodyBattleBalance.Weapons
                     ShotStates.GetOrCreateValue(weapon)
                         .AttackTarget = state.SelectedTarget;
                 }
-                Plugin.Log?.LogInfo(
+                Plugin.DebugLog(
                     "3BMod blunderbuss-heavy locked its first enemy: " +
                     $"target={state.SelectedTarget.name}.");
             }
@@ -269,7 +271,7 @@ namespace BloodyBattleBalance.Weapons
             state.Active = false;
             if (target.CurrentHP > 0f || weapon.blunderAmmo == null)
             {
-                Plugin.Log?.LogInfo(
+                Plugin.DebugLog(
                     "3BMod blunderbuss-heavy enemy survived: " +
                     $"target={target.name}, hp={target.CurrentHP:F2}, " +
                     $"ammo={weapon.blunderAmmo?.blunderAmmo:F0}.");
@@ -283,7 +285,7 @@ namespace BloodyBattleBalance.Weapons
             }
 
             state.Refunded = true;
-            Plugin.Log?.LogInfo(
+            Plugin.DebugLog(
                 "3BMod blunderbuss-heavy kill refunded one ammo: " +
                 $"target={target.name}, ammo={ammoBefore:F0}" +
                 $"->{weapon.blunderAmmo.blunderAmmo:F0}.");
@@ -457,6 +459,17 @@ namespace BloodyBattleBalance.Weapons
                 state.AttackTarget = null;
             }
         }
+
+        internal static Type FindHeavyAttackIterator()
+        {
+            return typeof(PlayerWeapon).GetNestedTypes(
+                    BindingFlags.Public |
+                    BindingFlags.NonPublic)
+                .FirstOrDefault(type =>
+                    type.Name.StartsWith(
+                        "<DoBlunderHeavyAttack>d__",
+                        StringComparison.Ordinal));
+        }
     }
 
     [HarmonyPatch(typeof(PlayerWeapon), "DoAttackRoutine")]
@@ -508,6 +521,13 @@ namespace BloodyBattleBalance.Weapons
                 }
 
                 yield return instruction;
+            }
+
+            if (!replaced)
+            {
+                Debug.LogWarning(
+                    "[3BMod] Blunderbuss heavy-damage transpiler target " +
+                    "was not found; native damage remains in effect.");
             }
         }
     }
@@ -571,9 +591,8 @@ namespace BloodyBattleBalance.Weapons
     {
         private static MethodBase TargetMethod()
         {
-            var iteratorType = AccessTools.Inner(
-                typeof(PlayerWeapon),
-                "<DoBlunderHeavyAttack>d__164");
+            var iteratorType =
+                BlunderbussHeavyChargeMechanic.FindHeavyAttackIterator();
             return iteratorType != null
                 ? AccessTools.Method(iteratorType, "MoveNext")
                 : null;
@@ -587,6 +606,7 @@ namespace BloodyBattleBalance.Weapons
                 typeof(GameManager),
                 nameof(GameManager.SetTimeScale));
             var list = new List<CodeInstruction>(instructions);
+            var replaced = false;
 
             for (var i = 1; i < list.Count; i++)
             {
@@ -611,8 +631,16 @@ namespace BloodyBattleBalance.Weapons
                     list.Insert(
                         i,
                         new CodeInstruction(OpCodes.Call, resolve));
+                    replaced = true;
                     i++;
                 }
+            }
+
+            if (!replaced)
+            {
+                Debug.LogWarning(
+                    "[3BMod] Blunderbuss slow-motion transpiler target " +
+                    "was not found; native timing remains in effect.");
             }
 
             return list;

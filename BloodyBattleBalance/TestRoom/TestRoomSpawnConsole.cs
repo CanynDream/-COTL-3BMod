@@ -4,6 +4,25 @@ using UnityEngine;
 
 namespace BloodyBattleBalance.TestRoom
 {
+    internal delegate void SpawnEnemyCommand(
+        string spawnLabel,
+        EnemySpawnEntry entry,
+        Vector3 position,
+        int count,
+        Action<string> report,
+        Action<GameObject> configureSpawned);
+
+    internal delegate void SpawnGroupCommand(
+        Vector3 position,
+        int count,
+        Action<string> report);
+
+    internal delegate void SpawnEyesCommand(
+        Vector3 position,
+        int count,
+        BarrierEyeVariant variant,
+        Action<string> report);
+
     internal sealed class TestRoomSpawnConsole : MonoBehaviour
     {
         private const string InputControlName = "3BModSpawnConsoleInput";
@@ -22,7 +41,10 @@ namespace BloodyBattleBalance.TestRoom
 
         private readonly List<string> history = new List<string>();
         private readonly List<string> commandHistory = new List<string>();
-        private TestRoomController owner;
+        private Func<bool> canSpawn;
+        private SpawnEnemyCommand spawnEnemy;
+        private SpawnGroupCommand spawnDvdGroup;
+        private SpawnEyesCommand spawnEyes;
         private PlayerFarming player;
         private bool isOpen;
         private string input = string.Empty;
@@ -36,8 +58,36 @@ namespace BloodyBattleBalance.TestRoom
             TestRoomController controller,
             PlayerFarming ownerPlayer)
         {
-            owner = controller;
+            Initialize(
+                ownerPlayer,
+                () =>
+                    controller != null &&
+                    controller.IsSpawnConsoleReady,
+                controller != null
+                    ? (SpawnEnemyCommand)controller.SpawnEnemyAtPlayer
+                    : null,
+                controller != null
+                    ? (SpawnGroupCommand)controller
+                        .SpawnDvdBarrierGroupAtPlayer
+                    : null,
+                controller != null
+                    ? (SpawnEyesCommand)controller
+                        .SpawnBarrierEyeGroupAtPlayer
+                    : null);
+        }
+
+        internal void Initialize(
+            PlayerFarming ownerPlayer,
+            Func<bool> canSpawnCallback,
+            SpawnEnemyCommand spawnEnemyCallback,
+            SpawnGroupCommand spawnDvdGroupCallback,
+            SpawnEyesCommand spawnEyesCallback)
+        {
             player = ownerPlayer;
+            canSpawn = canSpawnCallback;
+            spawnEnemy = spawnEnemyCallback;
+            spawnDvdGroup = spawnDvdGroupCallback;
+            spawnEyes = spawnEyesCallback;
         }
 
         // Returns true when the console owns input this frame, including the
@@ -81,6 +131,10 @@ namespace BloodyBattleBalance.TestRoom
             commandHistoryIndex = -1;
             Time.timeScale = 0f;
             SimulationManager.Pause();
+            Plugin.Log?.LogInfo(
+                $"[3B65.0] spawn console opened: " +
+                $"canSpawn={(canSpawn != null && canSpawn())}, " +
+                $"hover={(player != null)}.");
         }
 
         internal void Close()
@@ -95,6 +149,8 @@ namespace BloodyBattleBalance.TestRoom
             commandHistoryIndex = -1;
             Time.timeScale = 1f;
             SimulationManager.UnPause();
+            Plugin.Log?.LogInfo(
+                "[3B65.0] spawn console closed.");
         }
 
         internal void Shutdown()
@@ -193,6 +249,9 @@ namespace BloodyBattleBalance.TestRoom
         {
             var command = (commandText ?? string.Empty).Trim();
             input = string.Empty;
+            Plugin.Log?.LogInfo(
+                $"[3B65.0] spawn command submitted: " +
+                $"command={command}.");
             if (command.Length == 0)
             {
                 feedback = UsageFeedback;
@@ -250,6 +309,12 @@ namespace BloodyBattleBalance.TestRoom
                     return;
                 }
 
+                if (!CanSpawn() || spawnEyes == null)
+                {
+                    feedback = "The spawn console is not ready.";
+                    return;
+                }
+
                 var variant = bloodyBattleEnabled
                     ? BarrierEyeVariant.Dvd
                     : BarrierEyeVariant.Native;
@@ -259,14 +324,14 @@ namespace BloodyBattleBalance.TestRoom
                 feedback = count == 1
                     ? $"Loading {variantName} barrier eye group"
                     : $"Loading {variantName} barrier eye groups x{count}";
-                Plugin.Log?.LogInfo(
+                Plugin.DebugLog(
                     $"[3B39.3] Barrier eye spawn requested: count={count}, " +
                     $"bloodyBattle={bloodyBattleEnabled}, variant={variant}.");
-                Debug.Log(
+                Plugin.DebugLog(
                     $"[DEBUG-3b393] Barrier eye spawn requested: " +
                     $"count={count}, bloodyBattle={bloodyBattleEnabled}, " +
                     $"variant={variant}.");
-                owner.SpawnBarrierEyeGroupAtPlayer(
+                spawnEyes(
                     player.transform.position,
                     count,
                     variant,
@@ -301,13 +366,19 @@ namespace BloodyBattleBalance.TestRoom
                     return;
                 }
 
+                if (!CanSpawn() || spawnEnemy == null)
+                {
+                    feedback = "The spawn console is not ready.";
+                    return;
+                }
+
                 var barrierEntry = EnemySpawnCatalog.BarrierTrio;
                 feedback = count == 1
                     ? $"Loading barrier group: {barrierEntry.Name}"
                     : $"Loading barrier group: {barrierEntry.Name} x{count}";
-                Plugin.Log?.LogInfo(
+                Plugin.DebugLog(
                     $"[3B39.0] Barrier group spawn requested: x{count}.");
-                owner.SpawnEnemyAtPlayer(
+                spawnEnemy(
                     "barrier group",
                     barrierEntry,
                     player.transform.position,
@@ -316,7 +387,8 @@ namespace BloodyBattleBalance.TestRoom
                     {
                         feedback = message;
                         AddHistory(message);
-                    });
+                    },
+                    null);
                 return;
             }
 
@@ -336,14 +408,20 @@ namespace BloodyBattleBalance.TestRoom
                     return;
                 }
 
+                if (!CanSpawn() || spawnDvdGroup == null)
+                {
+                    feedback = "The spawn console is not ready.";
+                    return;
+                }
+
                 feedback = count == 1
                     ? "Loading DVD barrier group"
                     : $"Loading DVD barrier groups x{count}";
-                Plugin.Log?.LogInfo(
+                Plugin.DebugLog(
                     $"[3B39.2] DVD barrier spawn requested: x{count}.");
-                Debug.Log(
+                Plugin.DebugLog(
                     $"[DEBUG-3b392] DVD barrier spawn requested: x{count}.");
-                owner.SpawnDvdBarrierGroupAtPlayer(
+                spawnDvdGroup(
                     player.transform.position,
                     count,
                     message =>
@@ -380,10 +458,16 @@ namespace BloodyBattleBalance.TestRoom
                 return;
             }
 
+            if (!CanSpawn() || spawnEnemy == null)
+            {
+                feedback = "The spawn console is not ready.";
+                return;
+            }
+
             feedback = count == 1
                 ? $"Loading #{index}: {entry.Name}"
                 : $"Loading #{index}: {entry.Name} x{count}";
-            owner.SpawnEnemyAtPlayer(
+            spawnEnemy(
                 $"#{index}",
                 entry,
                 player.transform.position,
@@ -392,7 +476,13 @@ namespace BloodyBattleBalance.TestRoom
                 {
                     feedback = message;
                     AddHistory(message);
-                });
+                },
+                null);
+        }
+
+        private bool CanSpawn()
+        {
+            return canSpawn != null && canSpawn();
         }
 
         private void NavigateCommandHistory(int direction)

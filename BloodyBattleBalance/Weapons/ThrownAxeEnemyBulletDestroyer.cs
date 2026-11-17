@@ -56,7 +56,7 @@ namespace BloodyBattleBalance.Weapons
             previousPosition = owner.transform.position;
             sweepRadius = CalculateSweepRadius(owner);
 
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod thrown-axe enemy-bullet destruction active: " +
                 $"axe={owner.name}, sweepRadius={sweepRadius:F2}.");
         }
@@ -391,7 +391,7 @@ namespace BloodyBattleBalance.Weapons
             Health.Team team,
             Vector3 position)
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 $"3BMod thrown axe destroyed enemy bullet: " +
                 $"type={projectileType}, team={team}, position={position}.");
         }

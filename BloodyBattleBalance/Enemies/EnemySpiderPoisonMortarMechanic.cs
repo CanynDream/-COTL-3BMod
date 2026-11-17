@@ -105,7 +105,7 @@ namespace BloodyBattleBalance.Enemies
 
         internal static void Initialize()
         {
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B47.0] Poison mortar five-bomb volley armed: " +
                 "targets=player/current,facing,behind,left,right; " +
                 $"speed={PoisonMortarSpeedMultiplier:F2}x; " +
@@ -353,7 +353,7 @@ namespace BloodyBattleBalance.Enemies
                 }
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "[3B47.0] Poison mortar volley launched: " +
                 $"enemy={enemy.name}, " +
                 $"time={Time.time:F3}, " +

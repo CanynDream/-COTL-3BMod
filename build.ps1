@@ -48,6 +48,20 @@ foreach ($projectPath in @($patcherProject, $pluginProject)) {
     }
 }
 
+$pluginAssembly = Join-Path $projectDir "BloodyBattleBalance\obj\$Configuration\BloodyBattleBalance.dll"
+$gameAssembly = Join-Path (Split-Path -Parent $projectDir) "Cult Of The Lamb_Data\Managed\Assembly-CSharp.dll"
+$cecilAssembly = Join-Path (Split-Path -Parent $projectDir) "BepInEx\core\Mono.Cecil.dll"
+$harmonyTargetCheck = Join-Path $projectDir "Tools\verify-harmony-targets.ps1"
+
+& $harmonyTargetCheck `
+    -PluginAssembly $pluginAssembly `
+    -GameAssembly $gameAssembly `
+    -CecilAssembly $cecilAssembly
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Harmony target preflight failed: $pluginAssembly"
+}
+
 $pluginOutput = Join-Path (Split-Path -Parent $projectDir) "BepInEx\plugins\3BMod"
 $patcherOutput = Join-Path (Split-Path -Parent $projectDir) "BepInEx\patchers"
 Write-Host "Built $Configuration plugin to $pluginOutput"

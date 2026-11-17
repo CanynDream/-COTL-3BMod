@@ -140,7 +140,7 @@ namespace BloodyBattleBalance.Weapons
                     -1);
             }
 
-            Debug.Log(
+            Plugin.DebugLog(
                 "3BMod blunderbuss full-charge lock cue fired: " +
                 $"player={player.name}, scale=" +
                 $"{MaximumAimingScale:F1}.");
