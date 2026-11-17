@@ -1,6 +1,6 @@
 # BloodyBattleBalance (3BMod)
 
-《Cult of the Lamb》玩法强化模组。当前发布版本`v0.2.0`，主要玩法只在
+《Cult of the Lamb》玩法强化模组。当前发布版本`v0.2.1`，主要玩法只在
 “血战”难度启用。
 
 ## 环境
