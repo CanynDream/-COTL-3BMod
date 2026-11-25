@@ -1,5 +1,6 @@
 using HarmonyLib;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 
 namespace BloodyBattleBalance.Weapons
@@ -33,13 +34,29 @@ namespace BloodyBattleBalance.Weapons
         private const float MinimumSweepRadius = 0.1f;
         private const float ProjectileRadiusPadding = 0.1f;
         private const float DirectionEpsilon = 0.000001f;
+        private const float WallHitParticleScale = 0.2f;
+        private const float WallHitStreakWindow = 0.45f;
+        private const float WallHitScaleStep = 0.2f;
+        private const float MaxWallHitScaleMultiplier = 2.6f;
+        private const string WallHitSoundPath =
+            "event:/player/Curses/arrow_hitwall";
 
         private static readonly AccessTools.FieldRef<GrenadeBullet, Health.Team>
             GrenadeTeam = AccessTools.FieldRefAccess<GrenadeBullet, Health.Team>(
                 "Team");
+        private static readonly MethodInfo EmitParticleMethod =
+            AccessTools.Method(typeof(Projectile), "EmitParticle");
+        private static readonly MethodInfo SpawnChunksMethod =
+            AccessTools.Method(typeof(Projectile), "SpawnChunks");
+        private static readonly AccessTools.FieldRef<Projectile, GameObject>
+            HitPrefab = AccessTools.FieldRefAccess<Projectile, GameObject>(
+                "hitPrefab");
+        private static readonly AccessTools.FieldRef<Projectile, GameObject>
+            HitParticleObject =
+                AccessTools.FieldRefAccess<Projectile, GameObject>(
+                    "hitParticleObj");
 
         private readonly HashSet<int> processedThisFrame = new HashSet<int>();
-        private readonly HashSet<int> destroyedProjectiles = new HashSet<int>();
         private Dictionary<int, Vector3> previousProjectilePositions =
             new Dictionary<int, Vector3>();
         private Dictionary<int, Vector3> currentProjectilePositions =
@@ -49,16 +66,31 @@ namespace BloodyBattleBalance.Weapons
         private ThrownAxe axe;
         private Vector3 previousPosition;
         private float sweepRadius;
+        private float lastWallHitTime = float.NegativeInfinity;
+        private int wallHitStreak;
+        private static bool feedbackFailureLogged;
 
         internal void Initialize(ThrownAxe owner)
         {
             axe = owner;
             previousPosition = owner.transform.position;
             sweepRadius = CalculateSweepRadius(owner);
+            processedThisFrame.Clear();
+            previousProjectilePositions.Clear();
+            currentProjectilePositions.Clear();
+            ResetWallHitStreak();
 
             Plugin.DebugLog(
                 $"3BMod thrown-axe enemy-bullet destruction active: " +
                 $"axe={owner.name}, sweepRadius={sweepRadius:F2}.");
+
+            if (EmitParticleMethod == null || SpawnChunksMethod == null)
+            {
+                Plugin.DebugLog(
+                    "3BMod thrown-axe wall-hit feedback members missing: " +
+                    $"emitParticle={EmitParticleMethod != null}, " +
+                    $"spawnChunks={SpawnChunksMethod != null}.");
+            }
         }
 
         private void LateUpdate()
@@ -74,6 +106,7 @@ namespace BloodyBattleBalance.Weapons
                 previousPosition = currentPosition;
                 previousProjectilePositions.Clear();
                 currentProjectilePositions.Clear();
+                ResetWallHitStreak();
                 return;
             }
 
@@ -102,8 +135,7 @@ namespace BloodyBattleBalance.Weapons
             {
                 var projectile = projectiles[index];
                 if (projectile == null ||
-                    !projectile.isActiveAndEnabled ||
-                    destroyedProjectiles.Contains(projectile.GetInstanceID()))
+                    !projectile.isActiveAndEnabled)
                 {
                     continue;
                 }
@@ -142,8 +174,9 @@ namespace BloodyBattleBalance.Weapons
                 }
 
                 var team = projectile.team;
-                destroyedProjectiles.Add(instanceId);
-                projectile.DestroyProjectile(true);
+                DestroyProjectileWithWallHitFeedback(
+                    projectile,
+                    axe.transform.position);
                 LogDestroyed("Projectile", team, position);
             }
         }
@@ -202,14 +235,14 @@ namespace BloodyBattleBalance.Weapons
             var projectile = overlap.GetComponentInParent<Projectile>();
             if (projectile != null)
             {
-                if (!destroyedProjectiles.Contains(projectile.GetInstanceID()) &&
-                    IsEnemyTeam(projectile.team) &&
+                if (IsEnemyTeam(projectile.team) &&
                     processedThisFrame.Add(projectile.GetInstanceID()))
                 {
                     var team = projectile.team;
                     var position = projectile.transform.position;
-                    destroyedProjectiles.Add(projectile.GetInstanceID());
-                    projectile.DestroyProjectile(true);
+                    DestroyProjectileWithWallHitFeedback(
+                        projectile,
+                        axe.transform.position);
                     LogDestroyed("Projectile", team, position);
                 }
 
@@ -252,6 +285,120 @@ namespace BloodyBattleBalance.Weapons
         {
             return team != Health.Team.Neutral &&
                 team != Health.Team.PlayerTeam;
+        }
+
+        private void DestroyProjectileWithWallHitFeedback(
+            Projectile projectile,
+            Vector3 impactPosition)
+        {
+            try
+            {
+                PlayNativeWallHitFeedback(projectile, impactPosition);
+            }
+            catch (System.Exception exception)
+            {
+                if (!feedbackFailureLogged)
+                {
+                    feedbackFailureLogged = true;
+                    Debug.LogWarning(
+                        "[3B96.0] Native wall-hit feedback failed; " +
+                        $"projectile will still be removed: {exception}");
+                }
+            }
+
+            projectile.DestroyProjectile(true);
+        }
+
+        private void PlayNativeWallHitFeedback(
+            Projectile projectile,
+            Vector3 impactPosition)
+        {
+            var settings = SettingsManager.Settings;
+            var performanceMode =
+                settings != null &&
+                settings.Game != null &&
+                settings.Game.PerformanceMode;
+            if (!projectile.CollideOnlyTargets ||
+                !performanceMode)
+            {
+                var wallHitScaleMultiplier =
+                    NextWallHitScaleMultiplier();
+                if (EmitParticleMethod != null)
+                {
+                    EmitParticleMethod.Invoke(
+                        projectile,
+                        new object[]
+                        {
+                            WallHitParticleScale *
+                            wallHitScaleMultiplier
+                        });
+                }
+
+                var arrowImage = projectile.ArrowImage;
+                if (arrowImage != null)
+                {
+                    var hitPrefab = HitPrefab(projectile);
+                    if (hitPrefab != null)
+                    {
+                        var hitParticle = ObjectPool.Spawn(
+                            hitPrefab,
+                            arrowImage.position,
+                            Quaternion.identity);
+                        if (hitParticle != null)
+                        {
+                            hitParticle.transform.localScale =
+                                hitPrefab.transform.localScale *
+                                wallHitScaleMultiplier;
+                        }
+
+                        HitParticleObject(projectile) = hitParticle;
+                    }
+                }
+
+                if (SpawnChunksMethod != null)
+                {
+                    SpawnChunksMethod.Invoke(
+                        projectile,
+                        new object[] { impactPosition });
+                }
+            }
+
+            CameraManager.shakeCamera(
+                0.2f * projectile.ScreenShakeMultiplier,
+                Utils.GetAngle(
+                    projectile.transform.position,
+                    impactPosition));
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayOneShot(
+                    WallHitSoundPath,
+                    projectile.transform.position);
+            }
+        }
+
+        private float NextWallHitScaleMultiplier()
+        {
+            var now = Time.unscaledTime;
+            if (now - lastWallHitTime >
+                WallHitStreakWindow)
+            {
+                wallHitStreak = 1;
+            }
+            else
+            {
+                wallHitStreak++;
+            }
+
+            lastWallHitTime = now;
+            return Mathf.Min(
+                MaxWallHitScaleMultiplier,
+                1f + (wallHitStreak - 1f) * WallHitScaleStep);
+        }
+
+        private void ResetWallHitStreak()
+        {
+            lastWallHitTime = float.NegativeInfinity;
+            wallHitStreak = 0;
         }
 
         private static bool IsSegmentWithinSweep(

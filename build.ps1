@@ -52,6 +52,12 @@ $pluginAssembly = Join-Path $projectDir "BloodyBattleBalance\obj\$Configuration\
 $gameAssembly = Join-Path (Split-Path -Parent $projectDir) "Cult Of The Lamb_Data\Managed\Assembly-CSharp.dll"
 $cecilAssembly = Join-Path (Split-Path -Parent $projectDir) "BepInEx\core\Mono.Cecil.dll"
 $harmonyTargetCheck = Join-Path $projectDir "Tools\verify-harmony-targets.ps1"
+$thrownAxeWallHitCheck = Join-Path $projectDir "Tools\verify-thrown-axe-wall-hit-feedback.ps1"
+$dvdNaturalCheck = Join-Path $projectDir "Tools\verify-dvd-natural-integration.ps1"
+$bossHudCheck = Join-Path $projectDir "Tools\verify-boss-health-phase-hud.ps1"
+$bossRulesTest = Join-Path $projectDir "Tools\test-boss-health-phase-rules.ps1"
+$bossLabRouteTest = Join-Path $projectDir "Tools\test-boss-lab-routes.ps1"
+$bossNativeRouteTest = Join-Path $projectDir "Tools\test-boss-native-routes.ps1"
 
 & $harmonyTargetCheck `
     -PluginAssembly $pluginAssembly `
@@ -60,6 +66,65 @@ $harmonyTargetCheck = Join-Path $projectDir "Tools\verify-harmony-targets.ps1"
 
 if ($LASTEXITCODE -ne 0) {
     throw "Harmony target preflight failed: $pluginAssembly"
+}
+
+& $thrownAxeWallHitCheck `
+    -PluginAssembly $pluginAssembly `
+    -GameAssembly $gameAssembly `
+    -CecilAssembly $cecilAssembly
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Thrown-axe wall-hit feedback check failed: $pluginAssembly"
+}
+
+& $dvdNaturalCheck `
+    -PluginAssembly $pluginAssembly `
+    -CecilAssembly $cecilAssembly
+
+if ($LASTEXITCODE -ne 0) {
+    throw "DVD natural-group integration check failed: $pluginAssembly"
+}
+
+& $bossHudCheck `
+    -PluginAssembly $pluginAssembly `
+    -GameAssembly $gameAssembly `
+    -CecilAssembly $cecilAssembly
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Boss health phase HUD check failed: $pluginAssembly"
+}
+
+& powershell.exe `
+    -NoProfile `
+    -ExecutionPolicy Bypass `
+    -File $bossRulesTest `
+    -PluginAssembly $pluginAssembly `
+    -GameAssembly $gameAssembly
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Boss health phase rules test failed: $pluginAssembly"
+}
+
+& powershell.exe `
+    -NoProfile `
+    -ExecutionPolicy Bypass `
+    -File $bossLabRouteTest `
+    -PluginAssembly $pluginAssembly `
+    -GameAssembly $gameAssembly
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Boss Lab route test failed: $pluginAssembly"
+}
+
+& powershell.exe `
+    -NoProfile `
+    -ExecutionPolicy Bypass `
+    -File $bossNativeRouteTest `
+    -PluginAssembly $pluginAssembly `
+    -GameAssembly $gameAssembly
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Boss native route test failed: $pluginAssembly"
 }
 
 $pluginOutput = Join-Path (Split-Path -Parent $projectDir) "BepInEx\plugins\3BMod"

@@ -2,6 +2,7 @@ using BloodyBattleBalance.GameModes;
 using HarmonyLib;
 using MMBiomeGeneration;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -285,6 +286,91 @@ namespace BloodyBattleBalance.Enemies
             string source,
             bool requireWalkableArea)
         {
+            GameObject ignored;
+            return TrySpawnSharedBloodPool(
+                position,
+                parent,
+                source,
+                requireWalkableArea,
+                PuddleLifetimeSeconds,
+                PuddleScale,
+                out ignored);
+        }
+
+        internal static bool SpawnPersistentSharedBloodPool(
+            Vector3 position,
+            Transform parent,
+            string source,
+            float scale,
+            out GameObject spawnedRoot)
+        {
+            return TrySpawnSharedBloodPool(
+                position,
+                parent,
+                source,
+                true,
+                float.MaxValue,
+                scale,
+                out spawnedRoot);
+        }
+
+        internal static bool DespawnPersistentSharedBloodPool(
+            GameObject root,
+            string source)
+        {
+            if (root == null)
+            {
+                return false;
+            }
+
+            var poison = root.GetComponent<TrapPoison>();
+            if (poison == null)
+            {
+                root.Recycle();
+                return false;
+            }
+
+            if (poison.collider != null)
+            {
+                poison.collider.enabled = false;
+            }
+            if (!PoisonIsDespawning(poison) &&
+                despawnPoison != null)
+            {
+                despawnPoison(poison);
+            }
+
+            var puddle = root.GetComponent<
+                EnemyBoomerangBloodPuddle>();
+            if (puddle != null)
+            {
+                puddle.BeginDespawnCleanup(
+                    poison.despawnDuration);
+            }
+            else
+            {
+                root.Recycle();
+                return false;
+            }
+
+            Trace(
+                "persistent blood pool despawn started: " +
+                $"source={source}, " +
+                $"poolId={root.GetInstanceID()}, " +
+                $"duration={poison.despawnDuration:F2}s.");
+            return true;
+        }
+
+        private static bool TrySpawnSharedBloodPool(
+            Vector3 position,
+            Transform parent,
+            string source,
+            bool requireWalkableArea,
+            float lifetime,
+            float scale,
+            out GameObject spawnedRoot)
+        {
+            spawnedRoot = null;
             if (shuttingDown)
             {
                 TraceGate("spawn-shutdown", "spawn blocked: shutting down.");
@@ -371,6 +457,7 @@ namespace BloodyBattleBalance.Enemies
             }
 
             spawned.transform.position = position;
+            spawnedRoot = spawned;
             var poison = spawned.GetComponent<TrapPoison>();
             var bloodVisual = FindBloodVisual(
                 bloodVisualTemplate);
@@ -382,6 +469,7 @@ namespace BloodyBattleBalance.Enemies
                     $"poison={(poison != null)}, " +
                     $"bloodVisual={(bloodVisual != null)}.");
                 spawned.Recycle();
+                spawnedRoot = null;
                 return false;
             }
 
@@ -393,16 +481,16 @@ namespace BloodyBattleBalance.Enemies
                     EnemyBoomerangBloodPuddle>();
             }
             puddle.Configure(poison, bloodVisual);
-            poison.lifetime = PuddleLifetimeSeconds;
+            poison.lifetime = lifetime;
             poison.transform.localScale =
-                Vector3.one * PuddleScale;
+                Vector3.one * scale;
             TraceGate(
                 "spawn-success-" + source,
                 "first shared blood puddle spawned: " +
                 $"source={source}, " +
                 $"position={position}, " +
-                $"lifetime={PuddleLifeTimeLabel()}, " +
-                $"scale={PuddleScale:F2}.");
+                $"lifetime={PuddleLifeTimeLabel(lifetime)}, " +
+                $"scale={scale:F2}.");
             return true;
         }
 
@@ -445,9 +533,12 @@ namespace BloodyBattleBalance.Enemies
             }
         }
 
-        private static string PuddleLifeTimeLabel()
+        private static string PuddleLifeTimeLabel(
+            float lifetime)
         {
-            return $"{PuddleLifetimeSeconds:F2}s";
+            return lifetime >= float.MaxValue
+                ? "persistent"
+                : $"{lifetime:F2}s";
         }
 
         private static Transform FindBloodVisual(
@@ -714,6 +805,7 @@ namespace BloodyBattleBalance.Enemies
         private Vector3 originalRootScale;
         private float originalLifetime;
         private bool configured;
+        private Coroutine despawnCleanupRoutine;
 
         internal TrapPoison Poison
         {
@@ -814,8 +906,32 @@ namespace BloodyBattleBalance.Enemies
             configured = false;
         }
 
+        internal void BeginDespawnCleanup(float delay)
+        {
+            if (despawnCleanupRoutine != null)
+            {
+                StopCoroutine(despawnCleanupRoutine);
+            }
+            despawnCleanupRoutine =
+                StartCoroutine(
+                    DespawnCleanupRoutine(delay));
+        }
+
+        private IEnumerator DespawnCleanupRoutine(
+            float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            despawnCleanupRoutine = null;
+            if (gameObject != null &&
+                gameObject.activeSelf)
+            {
+                gameObject.Recycle();
+            }
+        }
+
         private void OnDisable()
         {
+            despawnCleanupRoutine = null;
             if (configured)
             {
                 CleanupNow();
@@ -824,6 +940,7 @@ namespace BloodyBattleBalance.Enemies
 
         private void OnDestroy()
         {
+            despawnCleanupRoutine = null;
             if (configured)
             {
                 CleanupNow();

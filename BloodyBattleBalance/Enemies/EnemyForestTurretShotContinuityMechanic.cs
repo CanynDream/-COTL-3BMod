@@ -580,46 +580,9 @@ namespace BloodyBattleBalance.Enemies
                 0.33f);
         }
 
-        private static string NormalizeTargetName(string rawName)
+                private static string NormalizeTargetName(string rawName)
         {
-            if (string.IsNullOrEmpty(rawName))
-            {
-                return string.Empty;
-            }
-
-            var name = rawName.Trim();
-            if (name.EndsWith(
-                    " (Clone)",
-                    StringComparison.Ordinal))
-            {
-                name = name.Substring(
-                    0,
-                    name.Length - " (Clone)".Length);
-            }
-
-            if (name.StartsWith("[", StringComparison.Ordinal))
-            {
-                var closingBracket = name.IndexOf(
-                    "] ",
-                    StringComparison.Ordinal);
-                if (closingBracket >= 0)
-                {
-                    name = name.Substring(closingBracket + 2);
-                }
-            }
-            else if (name.StartsWith("#", StringComparison.Ordinal))
-            {
-                var firstSpace = name.IndexOf(' ');
-                if (firstSpace > 1 &&
-                    int.TryParse(
-                        name.Substring(1, firstSpace - 1),
-                        out _))
-                {
-                    name = name.Substring(firstSpace + 1);
-                }
-            }
-
-            return name.Trim();
+            return EnemyTargetName.Normalize(rawName);
         }
 
         private static void Trace(string message)

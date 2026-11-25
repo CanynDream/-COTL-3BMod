@@ -2,6 +2,8 @@ using BloodyBattleBalance.GameModes;
 using HarmonyLib;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 
@@ -25,6 +27,9 @@ namespace BloodyBattleBalance.Enemies
         private const float Target64ArcMultiplier = 1.5f;
         private const float Target65PathDistance = 999f;
         private const int Target65VisionRange = 999;
+        private const float MinimumSurfaceSeconds = 1.5f;
+        private const float HitBurrowCooldownSeconds = 2.5f;
+        private const string TraceFileName = "3b66.3-runtime.log";
 
         private sealed class MechanicState
         {
@@ -40,6 +45,15 @@ namespace BloodyBattleBalance.Enemies
             internal float OriginalNumberOfShotsToFire;
             internal float OriginalGravSpeed;
             internal float OriginalArc;
+            internal bool HasBurrowTelemetry;
+            internal bool WasUnderground;
+            internal float UndergroundSince;
+            internal bool HasSurfacedAt;
+            internal float LastSurfacedAt;
+            internal bool HasHitBurrowAt;
+            internal float LastHitBurrowAt;
+            internal bool SuppressHitBurrow;
+            internal bool OriginalRepositionOnHit;
         }
 
         private static readonly ConditionalWeakTable<
@@ -52,6 +66,11 @@ namespace BloodyBattleBalance.Enemies
         private static readonly List<EnemyWormTurret> ActiveEnemies =
             new List<EnemyWormTurret>(8);
 
+        private static readonly FieldInfo RepositionOnHitField =
+            AccessTools.Field(
+                typeof(EnemyWormTurret),
+                "repositionOnHit");
+
         private static bool IsEnabled =>
             BloodyBattleDifficulty.IsEnabled;
 
@@ -61,7 +80,15 @@ namespace BloodyBattleBalance.Enemies
                 "[3B66.1] Worm variants armed: " +
                 "63 moveSpeed=5.00, moveDelay=1.00 and distance=2x; " +
                 "64 shots=2x, gravity=1.2x, moveSpeed=6.00 and arc=1.5x; " +
-                "65 emergeDistance=2.00 and moveDelay=1.50.");
+                "65 emergeDistance=2.00 and moveDelay=1.50; " +
+                $"trail-worm surface guard={MinimumSurfaceSeconds:F2}s " +
+                $"hit-burrow cooldown={HitBurrowCooldownSeconds:F2}s.");
+            if (RepositionOnHitField == null)
+            {
+                Plugin.Log?.LogWarning(
+                    "[3B66.3] EnemyWormTurret.repositionOnHit was not " +
+                    "found; hit-burrow suppression is disabled.");
+            }
         }
 
         internal static void SetDifficultyEnabled(bool enabled)
@@ -201,13 +228,14 @@ namespace BloodyBattleBalance.Enemies
         {
             if (IsTarget63(enemy))
             {
+                MaintainBurrowTelemetry(enemy);
                 if (IsEnabled)
                 {
                     ApplyTarget63(enemy);
                 }
                 else
                 {
-                    Restore(enemy);
+                    Restore(enemy, "difficulty disabled");
                 }
 
                 return;
@@ -215,13 +243,14 @@ namespace BloodyBattleBalance.Enemies
 
             if (IsTarget65(enemy))
             {
+                MaintainBurrowTelemetry(enemy);
                 if (IsEnabled)
                 {
                     ApplyTarget65(enemy);
                 }
                 else
                 {
-                    Restore(enemy);
+                    Restore(enemy, "difficulty disabled");
                 }
             }
 
@@ -233,9 +262,107 @@ namespace BloodyBattleBalance.Enemies
                 }
                 else
                 {
-                    Restore(enemy);
+                    Restore(enemy, "difficulty disabled");
                 }
             }
+        }
+
+        private static bool IsTrailOnlyBurrowTarget(
+            EnemyWormTurret enemy)
+        {
+            return IsTarget63(enemy) ||
+                IsTarget65(enemy);
+        }
+
+        private static string CurrentAnimation(
+            EnemyWormTurret enemy)
+        {
+            return enemy?.Spine?.AnimationState?
+                .GetCurrent(0)?.Animation?.Name ??
+                string.Empty;
+        }
+
+        private static bool IsUnderground(
+            EnemyWormTurret enemy)
+        {
+            if (enemy == null ||
+                enemy.health == null)
+            {
+                return false;
+            }
+
+            var animation = CurrentAnimation(enemy);
+            return enemy.health.invincible &&
+                (string.Equals(
+                    animation,
+                    enemy.HiddenAnimation,
+                    StringComparison.Ordinal) ||
+                 string.Equals(
+                    animation,
+                    enemy.DisapearAnimation,
+                    StringComparison.Ordinal));
+        }
+
+        private static void MaintainBurrowTelemetry(
+            EnemyWormTurret enemy)
+        {
+            if (!IsEnabled ||
+                !IsTrailOnlyBurrowTarget(enemy))
+            {
+                return;
+            }
+
+            var state = GetState(enemy);
+            var underground = IsUnderground(enemy);
+            var now = Time.unscaledTime;
+            if (!state.HasBurrowTelemetry)
+            {
+                state.HasBurrowTelemetry = true;
+                state.WasUnderground = underground;
+                if (underground)
+                {
+                    state.UndergroundSince = now;
+                }
+                else
+                {
+                    state.HasSurfacedAt = true;
+                    state.LastSurfacedAt = now;
+                }
+                return;
+            }
+
+            if (underground == state.WasUnderground)
+            {
+                return;
+            }
+
+            if (underground)
+            {
+                state.UndergroundSince = now;
+                Trace(
+                    "burrow cycle entered underground: " +
+                    $"enemy={enemy.name} " +
+                    $"hp={enemy.health?.HP:F2}/" +
+                    $"{enemy.health?.totalHP:F2} " +
+                    $"surfaceFor=" +
+                    $"{(state.HasSurfacedAt ? now - state.LastSurfacedAt : 0f):F2}s " +
+                    $"target={enemy.TargetPosition}.");
+            }
+            else
+            {
+                state.HasSurfacedAt = true;
+                state.LastSurfacedAt = now;
+                Trace(
+                    "burrow cycle surfaced: " +
+                    $"enemy={enemy.name} " +
+                    $"hp={enemy.health?.HP:F2}/" +
+                    $"{enemy.health?.totalHP:F2} " +
+                    $"undergroundFor=" +
+                    $"{(state.UndergroundSince > 0f ? now - state.UndergroundSince : 0f):F2}s " +
+                    $"animation={CurrentAnimation(enemy)}.");
+            }
+
+            state.WasUnderground = underground;
         }
 
         private static void ApplyTarget63(EnemyWormTurret enemy)
@@ -377,6 +504,123 @@ namespace BloodyBattleBalance.Enemies
             return state;
         }
 
+        private static void PrepareHitBurrowGuard(
+            EnemyWormTurret enemy)
+        {
+            if (!IsEnabled ||
+                !IsTrailOnlyBurrowTarget(enemy))
+            {
+                return;
+            }
+
+            var state = GetState(enemy);
+            state.SuppressHitBurrow = false;
+            if (RepositionOnHitField == null ||
+                RepositionOnHitField.FieldType != typeof(bool))
+            {
+                Trace(
+                    "hit guard unavailable: " +
+                    $"enemy={enemy.name}, " +
+                    $"field={RepositionOnHitField != null}.");
+                return;
+            }
+
+            var now = Time.unscaledTime;
+            var surfaceElapsed =
+                state.HasSurfacedAt
+                    ? now - state.LastSurfacedAt
+                    : MinimumSurfaceSeconds;
+            var hitBurrowElapsed =
+                state.HasHitBurrowAt
+                    ? now - state.LastHitBurrowAt
+                    : HitBurrowCooldownSeconds;
+            var surfaceBlocked =
+                surfaceElapsed < MinimumSurfaceSeconds;
+            var cooldownBlocked =
+                hitBurrowElapsed < HitBurrowCooldownSeconds;
+            if (!surfaceBlocked &&
+                !cooldownBlocked)
+            {
+                Trace(
+                    "hit allowed to reposition: " +
+                    $"enemy={enemy.name} " +
+                    $"hp={enemy.health?.HP:F2}/" +
+                    $"{enemy.health?.totalHP:F2} " +
+                    $"surfaceFor={surfaceElapsed:F2}s " +
+                    $"sinceHitBurrow={hitBurrowElapsed:F2}s " +
+                    $"animation={CurrentAnimation(enemy)}.");
+                return;
+            }
+
+            state.OriginalRepositionOnHit =
+                (bool)RepositionOnHitField.GetValue(enemy);
+            if (!state.OriginalRepositionOnHit)
+            {
+                return;
+            }
+
+            state.SuppressHitBurrow = true;
+            RepositionOnHitField.SetValue(enemy, false);
+            Trace(
+                "hit-triggered reburrow suppressed: " +
+                $"enemy={enemy.name} " +
+                $"hp={enemy.health?.HP:F2}/" +
+                $"{enemy.health?.totalHP:F2} " +
+                $"surfaceFor={surfaceElapsed:F2}s " +
+                $"sinceHitBurrow={hitBurrowElapsed:F2}s " +
+                $"reason=" +
+                $"{(surfaceBlocked ? "surface-window" : "burst-cooldown")} " +
+                $"animation={CurrentAnimation(enemy)}.");
+        }
+
+        private static void FinishHitBurrowGuard(
+            EnemyWormTurret enemy)
+        {
+            if (enemy == null ||
+                !IsTrailOnlyBurrowTarget(enemy))
+            {
+                return;
+            }
+
+            var state = GetState(enemy);
+            if (state.SuppressHitBurrow)
+            {
+                RestoreHitBurrowGuard(
+                    enemy,
+                    state,
+                    "native OnHit completed");
+                return;
+            }
+
+            state.HasHitBurrowAt = true;
+            state.LastHitBurrowAt = Time.unscaledTime;
+        }
+
+        private static void RestoreHitBurrowGuard(
+            EnemyWormTurret enemy,
+            MechanicState state,
+            string reason)
+        {
+            if (!state.SuppressHitBurrow)
+            {
+                return;
+            }
+
+            if (enemy != null &&
+                RepositionOnHitField != null)
+            {
+                RepositionOnHitField.SetValue(
+                    enemy,
+                    state.OriginalRepositionOnHit);
+            }
+            state.SuppressHitBurrow = false;
+            Trace(
+                "hit-burrow guard restored: " +
+                $"enemy={(enemy != null ? enemy.name : "<null>")}, " +
+                $"reason={reason}, " +
+                $"repositionOnHit={state.OriginalRepositionOnHit}.");
+        }
+
         private static void RegisterActive(
             EnemyWormTurret enemy,
             MechanicState state)
@@ -389,7 +633,9 @@ namespace BloodyBattleBalance.Enemies
             state.Applied = true;
         }
 
-        private static void Restore(EnemyWormTurret enemy)
+        private static void Restore(
+            EnemyWormTurret enemy,
+            string reason)
         {
             if (enemy == null)
             {
@@ -416,7 +662,45 @@ namespace BloodyBattleBalance.Enemies
                 state.Applied = false;
             }
 
+            state.HasBurrowTelemetry = false;
+            state.WasUnderground = false;
+            state.UndergroundSince = 0f;
+            state.HasSurfacedAt = false;
+            state.LastSurfacedAt = 0f;
+            state.HasHitBurrowAt = false;
+            state.LastHitBurrowAt = 0f;
+            RestoreHitBurrowGuard(
+                enemy,
+                state,
+                reason);
             ActiveEnemies.Remove(enemy);
+        }
+
+        private static void Trace(string message)
+        {
+            if (!Plugin.EnableRuntimeTraces)
+            {
+                return;
+            }
+
+            try
+            {
+                var directory = Path.GetFullPath(
+                    Path.Combine(
+                        BepInEx.Paths.PluginPath,
+                        "..",
+                        "..",
+                        "ModDev",
+                        ".test-captures"));
+                Directory.CreateDirectory(directory);
+                File.AppendAllText(
+                    Path.Combine(directory, TraceFileName),
+                    $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} " +
+                    $"{message}{Environment.NewLine}");
+            }
+            catch
+            {
+            }
         }
 
         private static void RestoreAll(string reason)
@@ -432,7 +716,7 @@ namespace BloodyBattleBalance.Enemies
                     continue;
                 }
 
-                Restore(enemy);
+                Restore(enemy, reason);
             }
 
             Plugin.DebugLog(
@@ -479,8 +763,46 @@ namespace BloodyBattleBalance.Enemies
                     IsTarget64(__instance) ||
                     IsTarget65(__instance))
                 {
-                    Restore(__instance);
+                    Restore(__instance, "component disabled");
                 }
+            }
+        }
+
+        [HarmonyPatch(
+            typeof(EnemyWormTurret),
+            nameof(EnemyWormTurret.OnHit))]
+        private static class HitBurrowGuardPatch
+        {
+            [HarmonyPrefix]
+            private static void Prefix(
+                EnemyWormTurret __instance)
+            {
+                PrepareHitBurrowGuard(__instance);
+            }
+
+            [HarmonyPostfix]
+            private static void Postfix(
+                EnemyWormTurret __instance)
+            {
+                FinishHitBurrowGuard(__instance);
+            }
+
+            [HarmonyFinalizer]
+            private static Exception Finalizer(
+                EnemyWormTurret __instance,
+                Exception __exception)
+            {
+                if (__exception != null &&
+                    __instance != null)
+                {
+                    var state = GetState(__instance);
+                    RestoreHitBurrowGuard(
+                        __instance,
+                        state,
+                        "native OnHit exception");
+                }
+
+                return __exception;
             }
         }
 

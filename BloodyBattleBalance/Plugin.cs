@@ -107,6 +107,7 @@ namespace BloodyBattleBalance
                 TestRoom.TestRoomThrownAxePatch.Apply(harmony);
                 TestRoom.TestRoomThrownDaggerPatch.Apply(harmony);
                 GameModes.BloodyBattleDifficulty.Initialize();
+                Enemies.BarrierEyeDvdFormalMechanic.Initialize();
                 Enemies.EnemyArcherCooldownDodge.Initialize();
                 Enemies.EnemyArcherRoomCoordinator.Initialize();
                 Enemies.EnemyBatChargeDistanceMechanic.Initialize();
@@ -116,7 +117,14 @@ namespace BloodyBattleBalance
                 Enemies.EnemyBloodWallerRingBulletMechanic.Initialize();
                 Enemies.EnemyBulbLambBombBarrageMechanic.Initialize();
                 Enemies.EnemyBurrowingMoundRestoration.Initialize();
+                Enemies.EnemyDogMageLineLightningCountMechanic
+                    .Initialize();
+                Enemies.EnemyNecromancerChargeSummonMechanic.Initialize();
                 Enemies.EnemyExploderDeathVolleyMechanic.Initialize();
+                Enemies.EnemyFireFleshSwarmerBreederRegenerationMechanic
+                    .Initialize();
+                Enemies.EnemyForestJellyfishExploderBigVariantSplitMechanic
+                    .Initialize();
                 Enemies.EnemyForestTurretShotContinuityMechanic
                     .Initialize();
                 Enemies.EnemyForestMedicSpiritLinkMechanic.Initialize();
@@ -129,6 +137,8 @@ namespace BloodyBattleBalance
                 Enemies.EnemyHorizontalVerticalTurretBidirectionalMechanic
                     .Initialize();
                 Enemies.EnemyHoleLowHealthBurrowMechanic.Initialize();
+                Enemies.EnemyJailerAttackWindupSwitchingMechanic
+                    .Initialize();
                 Enemies.EnemyOoglerTeleportAttackMechanic.Initialize();
                 Enemies.EnemyOoglerShadowSwapMechanic.Initialize();
                 Enemies.EnemyJellyChargerExplosionRadiusMechanic.Initialize();
@@ -140,6 +150,7 @@ namespace BloodyBattleBalance
                 Enemies.EnemyJellySpawnerStrengtheningMechanic.Initialize();
                 Enemies.EnemyKebabFleshEggSummonMechanic.Initialize();
                 Enemies.EnemyLambFleshKebabPairMechanic.Initialize();
+                Enemies.EnemyLavaIgnitorEnhancementMechanic.Initialize();
                 Enemies.EnemyLavaSnailBigEnhancementMechanic.Initialize();
                 Enemies.EnemyLavaSnailPersistentTrailMechanic.Initialize();
                 Enemies.EnemyMillipedeBodySegmentsMechanic.Initialize();
@@ -151,6 +162,8 @@ namespace BloodyBattleBalance
                 Enemies.EnemyScuttleScoutStrengtheningMechanic.Initialize();
                 Enemies.EnemyScuttleTurretVolleyMechanic.Initialize();
                 Enemies.EnemyScuttleSwiperDashMechanic.Initialize();
+                Enemies.EnemySegmentedWormHeadSuccessionMechanic.Initialize();
+                Enemies.EnemySegmentedWormSegmentSpeedMechanic.Initialize();
                 Enemies.EnemySimpleGuardianCombatMechanic.Initialize();
                 Enemies.EnemySpiderBigDashBulletMechanic.Initialize();
                 Enemies.EnemySpiderDashMechanic.Initialize();
@@ -167,8 +180,14 @@ namespace BloodyBattleBalance
                 Enemies.EnemyWormTurretVariantMechanic.Initialize();
                 Enemies.EnemyWolfTurretMirroredVolleyMechanic.Initialize();
                 Enemies.EnemyWinterExplodingDogBombMechanic.Initialize();
+                Enemies.EnemyWinterDogDeathHowlMechanic.Initialize();
                 Enemies.EnemyWinterPackDogMechanic.Initialize();
                 Enemies.EnemyWinterScoutRollMechanic.Initialize();
+                Enemies.EnemyWoodmanBigExtraSplitMechanic.Initialize();
+                Enemies.EnemyWoodmanResurrectionHealthDecayMechanic
+                    .Initialize();
+                Enemies.EnemyWoodmanResurrectionAttackPressureMechanic
+                    .Initialize();
                 Enemies.EnemySummonerLightningCrossMechanic.Initialize();
                 Enemies.EnemyQuadLightningSequentialRunesMechanic
                     .Initialize();
@@ -229,6 +248,8 @@ namespace BloodyBattleBalance
 
         private void Update()
         {
+            Diagnostics.RoomTransitionDiagnostics.Tick();
+
             if (!EnableTestRoom ||
                 !isInitialized ||
                 TestRoom.TestRoomController.IsInTestRoom ||
@@ -252,14 +273,22 @@ namespace BloodyBattleBalance
 
         private static void ShutdownRuntimeFeatures()
         {
+            Diagnostics.RoomTransitionDiagnostics.Reset(
+                "runtime shutdown");
             RunShutdown(
                 "BloodyBattleDebugMenu",
                 BloodyBattleDebugMenuController.Shutdown);
+            RunShutdown(
+                "BossHealthPhaseHud",
+                UI.BossHealthPhaseHud.Shutdown);
             TestRoom.TestRoomController.Shutdown();
             RunShutdown(
                 "HammerHeavy360",
                 () => Weapons.HammerHeavy360DamageMechanic
                     .SetDifficultyEnabled(false));
+            RunShutdown(
+                "BarrierEyeDvdFormalMechanic",
+                Enemies.BarrierEyeDvdFormalMechanic.Shutdown);
             RunShutdown(
                 "EnemySwordsmanRoomCoordinator",
                 Enemies.EnemySwordsmanRoomCoordinator.Shutdown);
@@ -270,8 +299,22 @@ namespace BloodyBattleBalance
                 "EnemyExploderDeathVolley",
                 Enemies.EnemyExploderDeathVolleyMechanic.Shutdown);
             RunShutdown(
+                "EnemyFireFleshSwarmerBreederRegeneration",
+                Enemies.EnemyFireFleshSwarmerBreederRegenerationMechanic
+                    .Shutdown);
+            RunShutdown(
+                "EnemyForestJellyfishExploderBigVariantSplit",
+                Enemies.EnemyForestJellyfishExploderBigVariantSplitMechanic
+                    .Shutdown);
+            RunShutdown(
                 "EnemyBurrowingMoundRestoration",
                 Enemies.EnemyBurrowingMoundRestoration.Shutdown);
+            RunShutdown(
+                "EnemyDogMageLineLightningCount",
+                Enemies.EnemyDogMageLineLightningCountMechanic.Shutdown);
+            RunShutdown(
+                "EnemyNecromancerChargeSummon",
+                Enemies.EnemyNecromancerChargeSummonMechanic.Shutdown);
             RunShutdown(
                 "EnemyBoomerangBloodTrail",
                 Enemies.EnemyBoomerangBloodTrailMechanic.Shutdown);
@@ -306,11 +349,25 @@ namespace BloodyBattleBalance
                 "EnemyWinterExplodingDogBomb",
                 Enemies.EnemyWinterExplodingDogBombMechanic.Shutdown);
             RunShutdown(
+                "EnemyWinterDogDeathHowl",
+                Enemies.EnemyWinterDogDeathHowlMechanic.Shutdown);
+            RunShutdown(
                 "EnemyWinterPackDog",
                 Enemies.EnemyWinterPackDogMechanic.Shutdown);
             RunShutdown(
                 "EnemyWinterScoutRoll",
                 Enemies.EnemyWinterScoutRollMechanic.Shutdown);
+            RunShutdown(
+                "EnemyWoodmanBigExtraSplit",
+                Enemies.EnemyWoodmanBigExtraSplitMechanic.Shutdown);
+            RunShutdown(
+                "EnemyWoodmanResurrectionHealthDecay",
+                Enemies.EnemyWoodmanResurrectionHealthDecayMechanic
+                    .Shutdown);
+            RunShutdown(
+                "EnemyWoodmanResurrectionAttackPressure",
+                Enemies.EnemyWoodmanResurrectionAttackPressureMechanic
+                    .Shutdown);
             RunShutdown(
                 "EnemySummonerLightningCross",
                 Enemies.EnemySummonerLightningCrossMechanic.Shutdown);
@@ -387,6 +444,9 @@ namespace BloodyBattleBalance
                 "EnemyHoleLowHealthBurrow",
                 Enemies.EnemyHoleLowHealthBurrowMechanic.Shutdown);
             RunShutdown(
+                "EnemyJailerAttackWindupSwitching",
+                Enemies.EnemyJailerAttackWindupSwitchingMechanic.Shutdown);
+            RunShutdown(
                 "EnemyOoglerTeleportAttack",
                 Enemies.EnemyOoglerTeleportAttackMechanic.Shutdown);
             RunShutdown(
@@ -414,6 +474,9 @@ namespace BloodyBattleBalance
                 "EnemyJellySpawnerStrengthening",
                 Enemies.EnemyJellySpawnerStrengtheningMechanic.Shutdown);
             RunShutdown(
+                "EnemyLavaIgnitorEnhancement",
+                Enemies.EnemyLavaIgnitorEnhancementMechanic.Shutdown);
+            RunShutdown(
                 "EnemyMillipedeTracking",
                 Enemies.EnemyMillipedeTrackingMechanic.Shutdown);
             RunShutdown(
@@ -434,6 +497,12 @@ namespace BloodyBattleBalance
             RunShutdown(
                 "EnemyScuttleTurret",
                 Enemies.EnemyScuttleTurretVolleyMechanic.Shutdown);
+            RunShutdown(
+                "EnemySegmentedWormHeadSuccession",
+                Enemies.EnemySegmentedWormHeadSuccessionMechanic.Shutdown);
+            RunShutdown(
+                "EnemySegmentedWormSegmentSpeed",
+                Enemies.EnemySegmentedWormSegmentSpeedMechanic.Shutdown);
             RunShutdown(
                 "EnemyArcherRoomCoordinator",
                 Enemies.EnemyArcherRoomCoordinator.Shutdown);

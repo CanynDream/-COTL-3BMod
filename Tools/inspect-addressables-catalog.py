@@ -53,6 +53,7 @@ def main() -> None:
     entry_data = base64.b64decode(catalog["m_EntryDataString"])
 
     keys: dict[int, object] = {}
+    bucket_entries: dict[int, list[int]] = {}
     entry_keys: dict[int, object] = {}
     bucket_count = read_i32(bucket_data, 0)
     bucket_offset = 4
@@ -62,8 +63,11 @@ def main() -> None:
         entry_count = read_i32(bucket_data, bucket_offset)
         bucket_offset += 4
         keys[bucket_index] = read_object(key_data, key_offset)
+        bucket_entries[bucket_index] = []
         for _ in range(entry_count):
-            entry_keys[read_i32(bucket_data, bucket_offset)] = keys[bucket_index]
+            entry_index = read_i32(bucket_data, bucket_offset)
+            bucket_entries[bucket_index].append(entry_index)
+            entry_keys[entry_index] = keys[bucket_index]
             bucket_offset += 4
 
     entries: dict[int, tuple[int, ...]] = {}
@@ -75,16 +79,19 @@ def main() -> None:
         internal_id_index, _, _, _, _, primary_key_index, _ = values
         key = entry_keys.get(entry_index, "")
         primary_key = keys.get(primary_key_index, "")
-        searchable = f"{key} {primary_key}"
+        internal_id = internal_ids[internal_id_index]
+        searchable = f"{key} {primary_key} {internal_id}"
         if not pattern.search(searchable):
             continue
-        internal_id = internal_ids[internal_id_index]
-        dependency_key = keys.get(values[2], "") if values[2] >= 0 else ""
-        dependency_entries = [
-            entry_index
-            for entry_index in range(entry_count)
-            if entry_keys.get(entry_index) == dependency_key
-        ]
+        dependency_key = (
+            values[2]
+            if values[2] >= 0
+            else None
+        )
+        dependency_entries = bucket_entries.get(
+            dependency_key,
+            [],
+        )
         dependencies = [
             internal_ids[entries[entry][0]] for entry in dependency_entries
         ]

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using BloodyBattleBalance.Weapons;
+using BloodyBattleBalance.UI;
 using MMTools;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -105,6 +106,10 @@ namespace BloodyBattleBalance.GameModes
                 enabled,
                 BlunderbussAmmoRecoveryPatch.SetDifficultyEnabled);
             RunFeature(
+                "BossHealthPhaseHud",
+                enabled,
+                BossHealthPhaseHud.SetDifficultyEnabled);
+            RunFeature(
                 "BlunderbussEmptyFire",
                 enabled,
                 BlunderbussEmptyFireAnimationPatch.SetDifficultyEnabled);
@@ -202,6 +207,11 @@ namespace BloodyBattleBalance.GameModes
                 Enemies.EnemyWinterPackDogMechanic
                     .SetDifficultyEnabled);
             RunFeature(
+                "EnemyWinterDogDeathHowl",
+                enabled,
+                Enemies.EnemyWinterDogDeathHowlMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
                 "EnemyWinterExplodingDogBomb",
                 enabled,
                 Enemies.EnemyWinterExplodingDogBombMechanic
@@ -210,6 +220,21 @@ namespace BloodyBattleBalance.GameModes
                 "EnemyWinterScoutRoll",
                 enabled,
                 Enemies.EnemyWinterScoutRollMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
+                "EnemyWoodmanBigExtraSplit",
+                enabled,
+                Enemies.EnemyWoodmanBigExtraSplitMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
+                "EnemyWoodmanResurrectionHealthDecay",
+                enabled,
+                Enemies.EnemyWoodmanResurrectionHealthDecayMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
+                "EnemyWoodmanResurrectionAttackPressure",
+                enabled,
+                Enemies.EnemyWoodmanResurrectionAttackPressureMechanic
                     .SetDifficultyEnabled);
             RunFeature(
                 "EnemySummonerLightningCross",
@@ -225,6 +250,16 @@ namespace BloodyBattleBalance.GameModes
                 "EnemyExploderDeathVolley",
                 enabled,
                 Enemies.EnemyExploderDeathVolleyMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
+                "EnemyFireFleshSwarmerBreederRegeneration",
+                enabled,
+                Enemies.EnemyFireFleshSwarmerBreederRegenerationMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
+                "EnemyForestJellyfishExploderBigVariantSplit",
+                enabled,
+                Enemies.EnemyForestJellyfishExploderBigVariantSplitMechanic
                     .SetDifficultyEnabled);
             RunFeature(
                 "EnemyForestTurretShotContinuity",
@@ -273,6 +308,11 @@ namespace BloodyBattleBalance.GameModes
                 Enemies.EnemyHoleLowHealthBurrowMechanic
                     .SetDifficultyEnabled);
             RunFeature(
+                "EnemyJailerAttackWindupSwitching",
+                enabled,
+                Enemies.EnemyJailerAttackWindupSwitchingMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
                 "EnemyOoglerTeleportAttack",
                 enabled,
                 Enemies.EnemyOoglerTeleportAttackMechanic
@@ -317,6 +357,21 @@ namespace BloodyBattleBalance.GameModes
                 Enemies.EnemyLambFleshKebabPairMechanic
                     .SetDifficultyEnabled);
             RunFeature(
+                "EnemyDogMageLineLightningCount",
+                enabled,
+                Enemies.EnemyDogMageLineLightningCountMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
+                "EnemyNecromancerChargeSummon",
+                enabled,
+                Enemies.EnemyNecromancerChargeSummonMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
+                "EnemyLavaIgnitorEnhancement",
+                enabled,
+                Enemies.EnemyLavaIgnitorEnhancementMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
                 "EnemyKebabFleshEggSummon",
                 enabled,
                 Enemies.EnemyKebabFleshEggSummonMechanic
@@ -357,6 +412,16 @@ namespace BloodyBattleBalance.GameModes
                 "EnemyScuttleTurret",
                 enabled,
                 Enemies.EnemyScuttleTurretVolleyMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
+                "EnemySegmentedWormHeadSuccession",
+                enabled,
+                Enemies.EnemySegmentedWormHeadSuccessionMechanic
+                    .SetDifficultyEnabled);
+            RunFeature(
+                "EnemySegmentedWormSegmentSpeed",
+                enabled,
+                Enemies.EnemySegmentedWormSegmentSpeedMechanic
                     .SetDifficultyEnabled);
             RunFeature(
                 "EnemySimpleGuardian",

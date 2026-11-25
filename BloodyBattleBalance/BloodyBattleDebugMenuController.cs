@@ -76,6 +76,8 @@ namespace BloodyBattleBalance
             var developmentEnabled = Plugin.EnableTestRoom;
             var activeMode = GameModes.BloodyBattleDifficulty.IsEnabled;
             var inTestRoom = TestRoom.TestRoomController.IsInTestRoom;
+            var inBossNormalRoom =
+                TestRoom.TestRoomController.IsBossNormalRoomSession;
             var owner = PlayerFarming.Instance;
             var inDungeon =
                 owner != null &&
@@ -90,6 +92,7 @@ namespace BloodyBattleBalance
             if (!developmentEnabled ||
                 !activeMode ||
                 inTestRoom ||
+                inBossNormalRoom ||
                 !inDungeon)
             {
                 DestroyMenu();

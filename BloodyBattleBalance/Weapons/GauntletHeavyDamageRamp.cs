@@ -52,6 +52,8 @@ namespace BloodyBattleBalance.Weapons
                 target == null ||
                 attacker == null ||
                 damage <= 0f ||
+                (attackType != Health.AttackTypes.Heavy &&
+                 attackType != Health.AttackTypes.Melee) ||
                 target.team != Health.Team.Team2 ||
                 target.isPlayer ||
                 target.isPlayerAlly ||

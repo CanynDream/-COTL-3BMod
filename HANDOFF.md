@@ -1,105 +1,113 @@
 # 3BMod 当前交接
 
-最后更新：2026-11-17 16:33（Asia/Shanghai）
+最后更新：2026-11-24 21:24（Asia/Shanghai）
+
+当前详细记录：`TASKS/Tarot1.0.md`、`TASKS/BOSS3.9.md`。
 
 ## 当前目标
 
-`3B85.0-3B85.4`已由策划验收并全部关闭。当前没有进行中的任务，等待下一项
-明确指令。AI任务继续暂停，恢复入口为`TASKS/3BAI-HANDOFF.md`。
+`Tarot1.0`已完成当前安装版全量正式塔罗牌面导出：85张透明底PNG写入
+`ModDev/Tarot/`，均按简体中文译名命名，保持原始尺寸且PNG数据零压缩。
+技术校验完成，等待策划查看并验收。`BOSS3.9`状态不变，等待生命周期回归与
+策划验收。
 
-## 3B85验收结论
+## 当前结果
 
-- 26身份链：Key`bef2ed6ec61c40f45b7dd06f1d2274ea`，Prefab
-  `Enemy Blood Waller.prefab`，根MonoScript PathID
-  `-7798933327792685247`，精确`EnemyBloodWaller / Assembly-CSharp`。
-- 每面实际血墙生成27同款血池：`TrapPoison + Goop Blood`、`4s`、缩放`1.10`。
-  可摧毁障碍按原生路径处理；不可摧毁障碍不阻止墙；可行走区域外不生成墙池。
-- 大型追踪墙、近身七墙和直线墙对墙位敌人造成最大生命25%伤害；普通16面
-  小型环形墙不造成该伤害。玩家和友方始终不进入该伤害分支。
-- 小型环形墙每面在墙位同点发射5发`ArrowTurrets/Projectile`：方向为
-  “墙位 -> 本轮环形中心 -> -30°”，速度`2/3/5/7/10`。
-- 子弹不再经过逐帧墙过滤。每发子弹有独立0.3触发探针，原生逐帧重叠查询关闭；
-  探针与26墙具体Collider、同批探针之间使用`Physics2D.IgnoreCollision`配对。
-- 26原生`currentWalls.Count < maxCurrentWalls`数量门槛被覆盖。新一轮环墙真正
-  开始时清理同一26上一轮小型墙，并刷新本轮中心；不会清理大墙、近身墙、
-  直线墙、血池、子弹或其他26实例。
-- 环形墙不能连续释放。每实例记录上次实际攻击；上次为`CreateWall`时，下次
-  外围攻击走`CreateBigWall`。大型、近身或直线攻击后可再次释放环形墙。
+- `Tarot1.0`：104项`TarotCards.Card`中，正式
+  `DataManager.AllTrinkets`共85项；85/85均有真实`Card Front`牌面。
+- 输出验证：85个唯一中文文件名、85张RGBA透明图、非PNG文件0；
+  尺寸与图集原始矩形一致，Deflate全部为stored无压缩块。
+- 逐牌映射及哈希：
+  `outputs/Tarot1.0/Tarot1.0.manifest.json`；
+  回读报告：
+  `outputs/Tarot1.0/Tarot1.0.verify.json`；
+  总览图：
+  `outputs/Tarot1.0/Tarot1.0.contact-sheet.png`。
+- 3B69剔除7个零引用条目后为49项：
+  `B69-001..B69-049`、`boss 01..49`。
+- 剔除：King of Lambs NG+、King Jailer NG+、Dorry/NG+、Brogy/NG+、Thoas NG+。
+- 依据：Addressable Key与Prefab路径在全部3421个bundle中均0引用；
+  游戏源码无精确类或`Enemy`枚举触发入口。
+- 全量测试：`CommandsTested=42`、`Refreshed=42`、
+  `PendingNoRefresh=0`、`Incomplete=0`。
+- 工作簿：49行、49图、`BossCatalogTable=A6:Y55`、公式错误0。
 
-## 最终构建
+## 原生路线
 
-- 分支`main`；版本`v0.2.0`；未提交、未推送。
-- 最后Release：2026-11-17 12:30。
-- 插件和patcher均`0 warnings / 0 errors`；Harmony显式目标303项通过。
-- 安装插件SHA-256：
-  `66344F78DB11E58A07936DC602F518ED52274EFE5B1C964DC3CA5B3B68965E86`
-- 安装patcher SHA-256：
-  `E4C69643B07674C1CA8681EB69A5B66F3CCE625C2AA8E02A4C924F72F3024DFC`
-- 安装产物与各自`obj/Release`逐字节一致。
-- 成品IL确认：26墙体入口、环轮Postfix、Collider探针、中心弹道、敌伤例外与
-  连续环墙限制均进入安装DLL；旧`Projectile.OnRayEnter2D`过滤Prefix已删除。
+- `01–07`：各自正式Boss场景。
+- D1–D4：普通MiniBoss房和对应`_P2` Juiced房。
+- D5/D6：原生DLC MiniBoss Manager及正确根索引。
+- `18`：Dungeon6 Executioner LeaderRoom，`EnemyBruteBoss`。
+- `29`：Dungeon2 Story Room Leader 4，`EnemyHopperAOE`。
+- `32`：Dungeon Boss 2，Heket原生召唤
+  `EnemyHopperMortarMiniboss`。
+- 所有路线进入前设置`AllowSaving=false`、`DisableSaving=true`。
 
-## 最近实机证据
+## 最近构建
 
-- 优化版两次启动共232面小型墙、1160发子弹，全部每墙5发；中心、Prefab、
-  玩家目标缺失均为0，探针调用失败为0。
-- 旧路径216面墙/1080发产生63593次逐帧墙体过滤；新路径同一指标为0条。
-  新计数器`ignoredCollisionPairs`共18072次，为一次性Collider配对构建；
-  相邻采样最大增量150，活动弹体峰值75，最多追踪43个墙体Collider。
-- 3B85.1日志由旧版1282行/237635字符降至493行/104202字符，墙数和弹数略高。
-- `3b85.0`最新测试260行，无异常、拒绝、血池失败；
-  `3b85.2`最新测试67行，无连续`CreateWall`或墙销毁失败。
-- 日志哈希：
-  `3b85.0`=`2E775E8275AD6AB79CD5CF123388F69DD83089A616AD6DD80F21AF1C453AEB6E`；
-  `3b85.1`=`0D576AC42CF24EAC721AE51A9CB1C81834168C283DD0EAFC61599CC883398B6A`；
-  `3b85.2`=`1C99C3EF99755C2BD8C8608C0BB1DCC5698E60CA23921C594DB6436D4DBF51AD`。
-- 本轮没有由助手启动游戏。
+- Release：2026-11-24 00:35。
+- 插件和patcher均`0 warnings / 0 errors`；Harmony显式目标361。
+- 插件SHA-256：
+  `CA59A0D8D56E2F76F95C3245B6FDBCC87461A8740143704213CAEC83B50FFA53`。
+- patcher SHA-256：
+  `86A9B793AA551981D22647F94B61F57CF09DF9D50891E99093EFBEFDD96695DD`。
+- 安装产物与各自`obj/Release`一致。
 
-## 已验收边界
+## 最近实机验证
 
-- 受限房间会过滤可行走区域外候选点。完整16环不保证；测试中曾出现
-  13/10/14/11面。此为现行规则允许的场地差异。
-- “不能连续环形墙”不保证严格“环形墙后立即大型墙”：若玩家进入近身距离，
-  近身墙可先发生，之后可再次释放环墙；连续环形墙仍为0。
-- 性能日志没有帧时间/Profiler，极低端设备上一次性Collider配对的瞬时开销
-  仍需实机体感判断；验收时策划已接受当前表现。
+- `Tarot1.0`为静态资源导出，不需要启动游戏，也未读取或写入存档。
+- 证据前缀：
+  `.test-captures/boss3.9-refresh-20261124-002408`。
+- runtime SHA-256：
+  `D305454EED700635EDF86213CEE36553A704063A7D3DF28BD94405BA55BE3DF7`。
+- BepInEx SHA-256：
+  `FF55C358FD7E495C8C4208CEA4ED5F6BD1689B345F2BAC54062494B15E36E58D`。
+- 截图SHA-256：
+  `22FC462F442988CD758367073E6A34A8612739B4B61836C0740CEBE92B7346C6`。
+- `test-boss-lab-routes.ps1`：49个唯一索引/Key，移除项不可路由。
+- `test-boss-native-routes.ps1`：49条原生路线通过。
 
-## 其他未完成事项
+## 工作簿
 
-- `3B78.0`、`3B74.0`、`3B63.0`：已构建待实机。
-- `3B64.0`：暂缓待实机。
-- `CR1`：修复后待实机；`CR2`未启动。
-- `3BAI2.3`及后续AI任务暂停，恢复时只读`TASKS/3BAI-HANDOFF.md`。
-- `ENEMY-ENHANCEMENT-MATRIX`：已补至3B83.0，待策划确认。
-- 手柄导航、提示、焦点和物理设备回归尚未完成。
+- `Tarot1.0`交付目录：`ModDev/Tarot/`（85张PNG，52,834,426字节）。
+- `Tarot1.0`清单SHA-256：
+  `E4E131A1F584EDCAA71375806E8EA1BB5849A0D1FCA3A99E94CA5CAB46CDB7BA`。
+- 主文件：
+  `outputs/BOSS3.7/3B69_全小BOSS与大BOSS图鉴_推荐强化方案.xlsx`。
+- SHA-256：
+  `D4041D5C5243D77A2C843F92342AEE8D3C45E8DBC3CC094A39E286ADE22DD825`。
+- 修改前备份：
+  `outputs/BOSS3.9/3B69_BOSS3.9.pre-edit-backup.xlsx`，
+  SHA-256
+  `FD356C4777ED2A2E9D39965E782C075BE5511F3F679EB74E7766C997CAF3C506`。
+- 按策划要求，同内容已复制到桌面：
+  `C:\Users\lenovo\Desktop\3B69_BOSS原表.xlsx`；哈希一致。
 
-## 测试配置风险
+## 未完成与风险
 
-- `BepInEx/config/local.cultofthelamb.bloodybattlebalance.cfg`当前：
-  `EnableTestRoom=true`、`EnableRuntimeTraces=true`、
-  `EnablePausedEnemyPrototypes=true`、`EnableVerboseRuntimeLogs=false`。
-- 发布前必须关闭测试房与运行追踪；正式调试菜单也需执行发布门控。
-
-## Git与文件状态
-
-- `ModDev`全部需要记录版本的Mod内容已暂存，共260项；当前没有未暂存或未跟踪的
-  Mod文件。构建输出、日志、截图、缓存与临时目录仍按忽略规则排除。
-- `3B85.*`源码、任务、构建产物记录、归档和交接文档均已暂存，尚未提交或推送。
-- 部分旧版设计文件以原路径删除、新版本以新文件名加入；删除与新增均已暂存。
-- 当前HEAD为`b389598`（2026-11-09）。提交与推送由策划执行；不得清理、覆盖、
-  重置或擅自拆改暂存区。
-- 未修改游戏正式资源或正式存档。
-
-## 新对话启动
-
-1. 读取本文件、`DECISIONS.md`、`VERIFICATION.md`与`TASKS/INDEX.md`。
-2. 仅按新任务编号读取对应`TASKS/<id>.md`；其他历史在`WORKLOG.md`按关键词搜索。
-3. 玩法测试由策划执行；助手不得自行启动或操作游戏。
-4. 编号敌人实现前完成
-   `序号 -> Addressable Key -> Prefab -> m_Script -> 精确类/程序集`预检。
+- `Tarot1.0`尚未由策划进行命名和牌面视觉验收；如命名口径变化需重跑导出。
+- 104个枚举含武器、咒术和遗留定义，交付只包含85项正式塔罗，不能混用两个数量。
+- 尚未由策划验收；助手技术测试不能写成正式验收。
+- 08–49尚未回归死亡、奖励、退出、重开和`restart`生命周期。
+- 01–07的同类生命周期仍需回归。
+- 当前键鼠优先；手柄导航、提示、字形和物理设备回归尚未完成。
+- 已安装版本仍开启测试入口、运行追踪、原型和详细日志。
+- 启动期`SkeletonAnimationLODGlobalManager`/`TrapPoison`空引用仍需观察。
+- 根目录没有可用Git元数据，无法提供未提交清单；不得清理用户改动。
+- 本轮改动涉及Boss路线、自动测试队列、工作簿、审计工具和交接文档；
+  未执行提交，均由策划自行管理。
 
 ## 精确下一步
 
-1. 等待策划指定下一任务。
-2. 如继续3B78/3B74/3B63/CR1，先读取对应任务并只做所需构建或诊断。
-3. 发布候选前完成双输入回归、关闭测试房/追踪并清理诊断日志。
+1. 策划查看`ModDev/Tarot/`与85图总览，确认命名和牌面后给出`Tarot1.0`
+   验收结果。
+2. 策划查看49项图鉴、连续编号和移除审计，并给出`BOSS3.9`验收结果。
+3. 在真实游戏中回归`boss 08..49`和`restart`；刷新已通过，本步只确认生命周期。
+
+## 新对话启动
+
+1. 读取本文件、`DECISIONS.md`、`VERIFICATION.md`，以及当前
+   `TASKS/Tarot1.0.md`或`TASKS/BOSS3.9.md`。
+2. 编号敌人实现前完成
+   `序号 -> Addressable Key -> Prefab -> m_Script -> 精确类/程序集`。
+3. 只有策划明确授权时才启动和操作游戏测试。

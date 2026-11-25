@@ -62,7 +62,9 @@ namespace BloodyBattleBalance.TestRoom
         internal bool IsLaserDamageSuppressed =>
             damageSuppressed;
 
-        internal void Initialize(Bounds roomBounds)
+        internal void Initialize(
+            Bounds roomBounds,
+            Transform containingRoomRoot = null)
         {
             if (initialized)
             {
@@ -74,9 +76,11 @@ namespace BloodyBattleBalance.TestRoom
             minimumY = roomBounds.min.y + SafeEdgePadding;
             maximumY = roomBounds.max.y - SafeEdgePadding;
             var testRoomRoot = TestRoomController.TestRoomRootObject;
-            roomRootTransform = testRoomRoot != null
-                ? testRoomRoot.transform
-                : null;
+            roomRootTransform = containingRoomRoot != null
+                ? containingRoomRoot
+                : testRoomRoot != null
+                    ? testRoomRoot.transform
+                    : null;
             wallLayerMask =
                 (1 << 0) |
                 (1 << 8) |

@@ -27,21 +27,24 @@ namespace BloodyBattleBalance.TestRoom
     {
         private const string InputControlName = "3BModSpawnConsoleInput";
         private const string CommandName = "spawn";
+        private const string BossCommand = "boss";
+        private const string PhaseCommand = "phase";
+        private const string RestartCommand = "restart";
         private const string BarrierCommand = "barrier";
         private const string DvdCommand = "dvd";
         private const string EyeCommand = "eye";
         private const string UsageArguments =
             "<excel-index>|barrier|dvd|eye [count]";
         private const string UsageFeedback =
-            "Type " + CommandName + " " + UsageArguments;
+            "Boss Lab: boss 01..49 | boss 07 1|2 | phase next | restart";
         private const string EyeOnlyFeedback =
-            "Bloody Battle is off. Only " +
-            CommandName + " " + EyeCommand + " [count] is available.";
+            "Bloody Battle is off. Boss Lab and enemy spawning are unavailable.";
         private const int MaxHistoryLines = 6;
 
         private readonly List<string> history = new List<string>();
         private readonly List<string> commandHistory = new List<string>();
         private Func<bool> canSpawn;
+        private TestRoomController testRoomController;
         private SpawnEnemyCommand spawnEnemy;
         private SpawnGroupCommand spawnDvdGroup;
         private SpawnEyesCommand spawnEyes;
@@ -58,6 +61,7 @@ namespace BloodyBattleBalance.TestRoom
             TestRoomController controller,
             PlayerFarming ownerPlayer)
         {
+            testRoomController = controller;
             Initialize(
                 ownerPlayer,
                 () =>
@@ -213,8 +217,7 @@ namespace BloodyBattleBalance.TestRoom
                     panel.width - 40f,
                     panel.height - 32f));
             GUILayout.Label(
-                "3BMOD CONSOLE    " +
-                CommandName + " " + UsageArguments + "    " +
+                "3BMOD BOSS LAB    boss 01..49 | phase next | restart    " +
                 "Up/Down: command history    " +
                 "Enter: execute    Esc: close",
                 GUI.skin.label);
@@ -264,14 +267,159 @@ namespace BloodyBattleBalance.TestRoom
             var parts = command.Split(
                 new[] { ' ', '\t' },
                 StringSplitOptions.RemoveEmptyEntries);
+
+            if (string.Equals(
+                    parts[0],
+                    BossCommand,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                if (!GameModes.BloodyBattleDifficulty.IsEnabled)
+                {
+                    Plugin.Log?.LogInfo(
+                        "[BOSS2.1] boss command rejected: " +
+                        "Bloody Battle is disabled.");
+                    feedback = EyeOnlyFeedback;
+                    AddHistory(feedback);
+                    return;
+                }
+
+                int bossIndex;
+                var isDeathCatPhase =
+                    parts.Length == 3 &&
+                    parts[1] == "07" &&
+                    (parts[2] == "1" || parts[2] == "2");
+                if ((parts.Length != 2 && !isDeathCatPhase) ||
+                    parts[1].Length != 2 ||
+                    !int.TryParse(
+                        parts[1],
+                        out bossIndex) ||
+                    bossIndex < 1 ||
+                    bossIndex > 49)
+                {
+                    Plugin.Log?.LogInfo(
+                        "[BOSS2.1] boss command rejected: " +
+                        $"invalid text={command}.");
+                    feedback =
+                        "Invalid usage. Use boss 01..49 or boss 07 1|2.";
+                    AddHistory(feedback);
+                    return;
+                }
+
+                var bossPhase = isDeathCatPhase
+                    ? int.Parse(parts[2])
+                    : 1;
+
+                if (testRoomController == null)
+                {
+                    Plugin.Log?.LogInfo(
+                        "[BOSS2.1] boss command rejected: " +
+                        "test-room controller is null.");
+                    feedback = "Boss Lab is not available.";
+                    AddHistory(feedback);
+                    return;
+                }
+
+                Plugin.Log?.LogInfo(
+                    "[BOSS2.1] boss command accepted: " +
+                    $"index={bossIndex:D2}, " +
+                    $"phase={(bossIndex == 7 ? bossPhase : 0)}, " +
+                    $"controller={(testRoomController != null)}, " +
+                    $"console={name}.");
+                feedback = bossIndex == 7
+                    ? $"Loading boss 07 phase {bossPhase}..."
+                    : $"Loading boss {bossIndex:D2}...";
+                testRoomController.LoadBossLabBoss(
+                    bossIndex,
+                    message =>
+                    {
+                        Plugin.Log?.LogInfo(
+                            "[BOSS2.1] boss command feedback: " +
+                            message);
+                        feedback = message;
+                        AddHistory(message);
+                    },
+                    bossPhase);
+                return;
+            }
+
+            if (string.Equals(
+                    parts[0],
+                    PhaseCommand,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                if (parts.Length != 2 ||
+                    !string.Equals(
+                        parts[1],
+                        "next",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    feedback =
+                        "Invalid usage. Use phase next.";
+                    AddHistory(feedback);
+                    return;
+                }
+
+                if (testRoomController == null)
+                {
+                    feedback = "Boss Lab is not available.";
+                    AddHistory(feedback);
+                    return;
+                }
+
+                testRoomController.AdvanceBossLabPhase(
+                    message =>
+                    {
+                        feedback = message;
+                        AddHistory(message);
+                    });
+                return;
+            }
+
+            if (string.Equals(
+                    parts[0],
+                    RestartCommand,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                if (parts.Length != 1)
+                {
+                    feedback = "Invalid usage. Use restart.";
+                    AddHistory(feedback);
+                    return;
+                }
+
+                if (testRoomController == null)
+                {
+                    feedback = "Boss Lab is not available.";
+                    AddHistory(feedback);
+                    return;
+                }
+
+                testRoomController.RestartBossLab(
+                    message =>
+                    {
+                        feedback = message;
+                        AddHistory(message);
+                    });
+                return;
+            }
+
+            if (testRoomController != null)
+            {
+                feedback =
+                    "Unknown command. Use boss 01..49, boss 07 1|2, " +
+                    "phase next or restart.";
+                AddHistory(feedback);
+                return;
+            }
+
             if (!string.Equals(
                     parts[0],
                     CommandName,
                     StringComparison.OrdinalIgnoreCase))
             {
                 feedback =
-                    "Unknown command. Use " + CommandName + " " +
-                    UsageArguments + ".";
+                    "Unknown command. Use boss 01..49, boss 07 1|2, " +
+                    "phase next or restart.";
                 return;
             }
 
@@ -478,6 +626,13 @@ namespace BloodyBattleBalance.TestRoom
                     AddHistory(message);
                 },
                 null);
+        }
+
+        // BOSS3.8 diagnostic seam: exercise the real command parser without
+        // relying on OS-level keyboard delivery to the Unity window.
+        internal void ExecuteCommandForAutomation(string commandText)
+        {
+            ExecuteCommand(commandText);
         }
 
         private bool CanSpawn()

@@ -16,7 +16,7 @@ namespace BloodyBattleBalance.Enemies
             "Assets/Prefabs/Enemies/Weapons/ArrowTurrets.prefab";
         private const string TargetName = "Enemy Blood Waller";
         private const float DirectionOffsetDegrees = -30f;
-        private const int PoolPrewarmCount = 80;
+        private const int PoolPrewarmCount = 0;
 
         private static readonly float[] Speeds =
         {
@@ -503,51 +503,9 @@ namespace BloodyBattleBalance.Enemies
                     StringComparison.Ordinal);
         }
 
-        private static string NormalizeTargetName(
-            string rawName)
+                private static string NormalizeTargetName(string rawName)
         {
-            if (string.IsNullOrEmpty(rawName))
-            {
-                return string.Empty;
-            }
-
-            var name = rawName.Trim();
-            if (name.StartsWith("[", StringComparison.Ordinal))
-            {
-                var closingBracket = name.IndexOf(
-                    "] ",
-                    StringComparison.Ordinal);
-                if (closingBracket >= 0)
-                {
-                    name = name.Substring(
-                        closingBracket + 2);
-                }
-            }
-            else if (name.StartsWith("#", StringComparison.Ordinal))
-            {
-                var firstSpace = name.IndexOf(' ');
-                if (firstSpace > 1 &&
-                    int.TryParse(
-                        name.Substring(1, firstSpace - 1),
-                        out _))
-                {
-                    name = name.Substring(firstSpace + 1);
-                }
-            }
-
-            const string CloneSuffix = "(Clone)";
-            if (name.EndsWith(
-                CloneSuffix,
-                StringComparison.Ordinal))
-            {
-                name = name
-                    .Substring(
-                        0,
-                        name.Length - CloneSuffix.Length)
-                    .TrimEnd();
-            }
-
-            return name;
+            return EnemyTargetName.Normalize(rawName);
         }
 
         private static void LoadProjectile()

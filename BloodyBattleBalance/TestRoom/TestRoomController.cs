@@ -75,11 +75,13 @@ namespace BloodyBattleBalance.TestRoom
         private TestRoomCheatMenu cheatMenu;
         private TestRoomAiGoatController aiGoat;
         private TestRoomSpawnConsole spawnConsole;
+        private BossLabController bossLab;
         private AsyncOperationHandle<GameObject> roomAssetHandle;
         private AsyncOperationHandle<GameObject> dummyAssetHandle;
         private AsyncOperationHandle<GameObject> rangedDummyAssetHandle;
         private bool entering;
         private bool exiting;
+        private bool bossNormalRoomSession;
         private bool promptOpen;
         private bool respawnPending;
         private bool testObjectsVisible = true;
@@ -94,18 +96,55 @@ namespace BloodyBattleBalance.TestRoom
         private bool inputBindingsLogged;
         private float nextMainMenuButtonAttempt;
         private float nextMainMenuFocusCheck;
+        private float nextAutomatedStartupSceneSkip;
         private bool missingMainMenuLogged;
         private bool menuTickLogged;
+        private bool autoBossStartRequested;
+        private bool autoBossLoadRequested;
+        private static readonly int AutoBossIndex;
+        private static readonly int AutoBossSweepLastIndex;
         private readonly Dictionary<string, AsyncOperationHandle<GameObject>>
             spawnedEnemyAssetHandles =
                 new Dictionary<string, AsyncOperationHandle<GameObject>>();
 
         internal static bool IsInTestRoom => instance != null && instance.inTestRoom;
 
+        static TestRoomController()
+        {
+            var sweep = ReadAutoBossSweepRange();
+            if (sweep != null)
+            {
+                AutoBossIndex = sweep[0];
+                AutoBossSweepLastIndex = sweep[1];
+                Plugin.Log?.LogInfo(
+                    "[BOSS3.8] automated sweep request loaded: " +
+                    $"{AutoBossIndex:D2}..{AutoBossSweepLastIndex:D2}.");
+                return;
+            }
+
+            AutoBossIndex = ReadAutoBossIndex();
+            AutoBossSweepLastIndex = 0;
+            Plugin.Log?.LogInfo(
+                "[BOSS3.8] automated sweep request absent; " +
+                $"autoBoss={AutoBossIndex:D2}.");
+        }
+
+        internal static bool IsBossNormalRoomSession =>
+            instance != null &&
+            instance.bossNormalRoomSession;
+
         internal bool IsSpawnConsoleReady =>
             inTestRoom &&
             roomRoot != null &&
             spawnedEnemyRoot != null;
+
+        internal Vector3 BossLabCenter =>
+            hasWalkableBounds
+                ? new Vector3(
+                    walkableBounds.center.x,
+                    walkableBounds.center.y,
+                    0f)
+                : Vector3.zero;
 
         internal bool TestObjectsVisible =>
             testObjectsVisible;
@@ -168,6 +207,67 @@ namespace BloodyBattleBalance.TestRoom
                     $"enabled={Plugin.EnableTestRoom}.");
             }
 
+            if (AutoBossIndex != 0 &&
+                !autoBossStartRequested)
+            {
+                if (nextAutomatedStartupSceneSkip <= 0f)
+                {
+                    nextAutomatedStartupSceneSkip =
+                        Time.unscaledTime + 5f;
+                }
+                else if (Time.unscaledTime >=
+                         nextAutomatedStartupSceneSkip)
+                {
+                    nextAutomatedStartupSceneSkip =
+                        Time.unscaledTime + 5f;
+                    var sceneName =
+                        UnityEngine.SceneManagement.SceneManager
+                            .GetActiveScene().name;
+                    if (sceneName != MainMenuScene &&
+                        sceneName != TestRoomScene)
+                    {
+                        Plugin.Log?.LogInfo(
+                            "[BOSS3.8] bypassing startup scene for " +
+                            $"automated test: scene={sceneName}.");
+                        UnityEngine.SceneManagement.SceneManager.LoadScene(
+                            MainMenuScene);
+                        return;
+                    }
+                }
+            }
+
+            if (bossNormalRoomSession)
+            {
+                if (MMTransition.IsPlaying)
+                {
+                    return;
+                }
+
+                if (spawnConsole != null &&
+                    spawnConsole.HandleInput())
+                {
+                    return;
+                }
+
+                var normalPlayer = PlayerFarming.Instance;
+                if (normalPlayer == null)
+                {
+                    return;
+                }
+
+                var normalCancelPressed =
+                    InputManager.Gameplay.GetPauseButtonDown(
+                        normalPlayer) ||
+                    InputManager.UI.GetCancelButtonDown(
+                        normalPlayer);
+                if (normalCancelPressed)
+                {
+                    ShowExitPrompt(normalPlayer);
+                }
+
+                return;
+            }
+
             if (!inTestRoom)
             {
                 if (!Plugin.EnableTestRoom)
@@ -177,10 +277,16 @@ namespace BloodyBattleBalance.TestRoom
 
                 EnsureMainMenuButton();
                 EnsureMainMenuInputFocus();
+                TryAutoStartBossSession();
                 return;
             }
 
             if (entering || exiting || promptOpen || MMTransition.IsPlaying)
+            {
+                return;
+            }
+
+            if (TryAutoLoadBoss())
             {
                 return;
             }
@@ -228,6 +334,125 @@ namespace BloodyBattleBalance.TestRoom
             {
                 ShowExitPrompt(player);
             }
+        }
+
+        private static int ReadAutoBossIndex()
+        {
+            var text =
+                Environment.GetEnvironmentVariable(
+                    "BBB_AUTO_TEST_BOSS");
+            return int.TryParse(text, out var index) &&
+                   index >= 1 &&
+                   index <= 49
+                ? index
+                : 0;
+        }
+
+        private static int[] ReadAutoBossSweepRange()
+        {
+            var path = System.IO.Path.Combine(
+                Environment.CurrentDirectory,
+                "ModDev",
+                ".test-captures",
+                "boss3.8-auto-sweep.txt");
+            if (!System.IO.File.Exists(path))
+            {
+                return null;
+            }
+
+            try
+            {
+                var parts = System.IO.File.ReadAllText(path)
+                    .Split(new[] { ' ', '\r', '\n', '\t' },
+                        StringSplitOptions.RemoveEmptyEntries);
+                Plugin.Log?.LogInfo(
+                    "[BOSS3.8] automated sweep marker found: " +
+                    $"path={path}, values={string.Join(",", parts)}.");
+                System.IO.File.Delete(path);
+                if (parts.Length >= 2 &&
+                    int.TryParse(parts[0], out var first) &&
+                    int.TryParse(parts[1], out var last) &&
+                    first >= 1 &&
+                    first <= last &&
+                    last <= 49)
+                {
+                    return new[] { first, last };
+                }
+                Plugin.Log?.LogError(
+                    "[BOSS3.8] automated sweep marker was invalid: " +
+                    string.Join(",", parts));
+            }
+            catch (Exception exception)
+            {
+                Plugin.Log?.LogError(
+                    "[BOSS3.8] failed to read automated sweep request: " +
+                    exception);
+            }
+
+            return null;
+        }
+
+        private void TryAutoStartBossSession()
+        {
+            if (AutoBossIndex == 0 ||
+                autoBossStartRequested ||
+                UnityEngine.SceneManagement.SceneManager
+                    .GetActiveScene()
+                    .name != MainMenuScene)
+            {
+                return;
+            }
+
+            autoBossStartRequested = true;
+            Plugin.Log?.LogInfo(
+                "[BOSS3.0] Automated boss test requested: " +
+                $"index={AutoBossIndex:D2}.");
+            StartSession();
+        }
+
+        private bool TryAutoLoadBoss()
+        {
+            if (AutoBossIndex == 0 ||
+                autoBossLoadRequested ||
+                bossLab == null)
+            {
+                return false;
+            }
+
+            autoBossLoadRequested = true;
+            if (AutoBossSweepLastIndex >= AutoBossIndex)
+            {
+                StartCoroutine(RunAutomatedBossSweep());
+            }
+            else
+            {
+                Plugin.Log?.LogInfo(
+                    "[BOSS3.0] Automated test room ready; loading boss " +
+                    $"{AutoBossIndex:D2}.");
+                bossLab.LoadBoss(
+                    AutoBossIndex,
+                    message =>
+                        Plugin.Log?.LogInfo(
+                            "[BOSS3.0] automated feedback: " +
+                            message));
+            }
+            return true;
+        }
+
+        private IEnumerator RunAutomatedBossSweep()
+        {
+            while (spawnConsole == null || bossLab == null || !inTestRoom)
+            {
+                yield return null;
+            }
+
+            Plugin.DebugLog(
+                "[BOSS3.8] automated refresh sweep begin: " +
+                $"{AutoBossIndex:D2}..{AutoBossSweepLastIndex:D2}.");
+            bossLab.ConfigureAutomatedSweep(
+                AutoBossSweepLastIndex);
+            spawnConsole.ExecuteCommandForAutomation(
+                $"boss {AutoBossIndex:D2}");
         }
 
         private void EnsureMainMenuButton()
@@ -380,6 +605,23 @@ namespace BloodyBattleBalance.TestRoom
         public static void InjectMainMenuEntry()
         {
             EnsureMainMenuEntry(true);
+            StartAutomatedSessionFromMainMenu();
+        }
+
+        private static void StartAutomatedSessionFromMainMenu()
+        {
+            if (AutoBossIndex == 0 ||
+                instance == null ||
+                instance.autoBossStartRequested)
+            {
+                return;
+            }
+
+            instance.autoBossStartRequested = true;
+            Plugin.Log?.LogInfo(
+                "[BOSS3.9] automated session start requested from " +
+                $"main-menu input: index={AutoBossIndex:D2}.");
+            StartSession();
         }
 
         internal static void Shutdown()
@@ -874,6 +1116,8 @@ namespace BloodyBattleBalance.TestRoom
             testData.EnabledSword = true;
             testData.SpecialAttacksDisabled = false;
             testData.SetTutorialVariables();
+            testData.AllowSaving = false;
+            testData.DisableSaving = true;
             TestRoomCollectionMenus.UnlockAllCollections(testData);
             TestRoomGameplaySetup.UnlockHeavyAttackForTestData(testData);
 
@@ -1089,6 +1333,7 @@ namespace BloodyBattleBalance.TestRoom
         {
             DestroyCheatMenu();
             DestroyAiGoat();
+            bossNormalRoomSession = false;
 
             aiGoat = gameObject.AddComponent<TestRoomAiGoatController>();
             aiGoat.Initialize(testPlayer);
@@ -1105,8 +1350,44 @@ namespace BloodyBattleBalance.TestRoom
 
             var consoleObject = new GameObject("3BMod Spawn Console");
             consoleObject.transform.SetParent(transform, false);
+            bossLab = consoleObject.AddComponent<BossLabController>();
+            bossLab.Initialize(this, testPlayer);
             spawnConsole = consoleObject.AddComponent<TestRoomSpawnConsole>();
             spawnConsole.Initialize(this, testPlayer);
+        }
+
+        internal void PrepareBossNormalRoomSession()
+        {
+            if ((!inTestRoom &&
+                 !bossNormalRoomSession) ||
+                bossLab == null)
+            {
+                Plugin.Log?.LogWarning(
+                    "[BOSS2.1] Normal boss-room session was requested " +
+                    "outside the test room.");
+                return;
+            }
+
+            bossNormalRoomSession = true;
+            inTestRoom = false;
+            aiGoat?.Halt();
+            if (cheatMenu != null)
+            {
+                cheatMenu.gameObject.SetActive(false);
+            }
+
+            if (Lamb.UI.UIManager.Instance != null)
+            {
+                Lamb.UI.UIManager.Instance.ForceBlockPause = false;
+            }
+
+            Time.timeScale = 1f;
+            SimulationManager.UnPause();
+            Plugin.Log?.LogInfo(
+                "[BOSS2.1] Leaving the test arena for a normal " +
+                $"dungeon boss room; allowSaving=" +
+                $"{DataManager.Instance?.AllowSaving}, " +
+                $"disableSaving={DataManager.Instance?.DisableSaving}.");
         }
 
         private void DestroyCheatMenu()
@@ -1117,12 +1398,69 @@ namespace BloodyBattleBalance.TestRoom
                 cheatMenu = null;
             }
 
+            if (bossLab != null)
+            {
+                bossLab.Shutdown();
+                Destroy(bossLab);
+                bossLab = null;
+            }
+
             if (spawnConsole != null)
             {
                 spawnConsole.Shutdown();
                 Destroy(spawnConsole.gameObject);
                 spawnConsole = null;
             }
+        }
+
+        internal void LoadBossLabBoss(
+            int commandIndex,
+            Action<string> report,
+            int bossPhase = 1)
+        {
+            if ((!inTestRoom &&
+                 !bossNormalRoomSession) ||
+                bossLab == null)
+            {
+                report?.Invoke(
+                    "Boss Lab is not ready. Enter the test room first.");
+                return;
+            }
+
+            bossLab.LoadBoss(
+                commandIndex,
+                report,
+                bossPhase);
+        }
+
+        internal void AdvanceBossLabPhase(
+            Action<string> report)
+        {
+            if ((!inTestRoom &&
+                 !bossNormalRoomSession) ||
+                bossLab == null)
+            {
+                report?.Invoke(
+                    "Boss Lab is not ready. Enter the test room first.");
+                return;
+            }
+
+            bossLab.AdvancePhase(report);
+        }
+
+        internal void RestartBossLab(
+            Action<string> report)
+        {
+            if ((!inTestRoom &&
+                 !bossNormalRoomSession) ||
+                bossLab == null)
+            {
+                report?.Invoke(
+                    "Boss Lab is not ready. Enter the test room first.");
+                return;
+            }
+
+            bossLab.Restart(report);
         }
 
         internal void ToggleTestObjects()
@@ -2098,7 +2436,14 @@ namespace BloodyBattleBalance.TestRoom
 
             exitWindow = Lamb.UI.UIManager.Instance.ConfirmationWindowTemplate
                 .Instantiate<UIMenuConfirmationWindow>();
-            exitWindow.Configure("测试房间", "是否退出测试房间", false);
+            exitWindow.Configure(
+                bossNormalRoomSession
+                    ? "Boss测试"
+                    : "测试房间",
+                bossNormalRoomSession
+                    ? "是否退出正常Boss测试"
+                    : "是否退出测试房间",
+                false);
             SetConfirmationButtonLabel(exitWindow, "_confirmButton", "是");
             SetConfirmationButtonLabel(exitWindow, "_cancelButton", "否");
             exitWindow.OnCancel = () =>
@@ -2159,6 +2504,7 @@ namespace BloodyBattleBalance.TestRoom
             hasWalkableBounds = false;
             promptOpen = false;
             entering = false;
+            bossNormalRoomSession = false;
             sessionVersion++;
             respawnPending = false;
             if (forceWeaponsCaptured && testPlayerWeapon != null)
@@ -2255,6 +2601,7 @@ namespace BloodyBattleBalance.TestRoom
             }
             spawnedEnemyAssetHandles.Clear();
             exiting = false;
+            bossNormalRoomSession = false;
             Plugin.DebugLog("Returned from the BloodyBattleBalance test room.");
         }
 

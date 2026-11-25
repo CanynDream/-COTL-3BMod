@@ -40,11 +40,14 @@ namespace BloodyBattleBalance.Weapons
 
         internal static void RecordDamage(
             Health target,
-            GameObject attacker)
+            GameObject attacker,
+            Health.AttackTypes attackType)
         {
             if (!GameModes.BloodyBattleDifficulty.IsEnabled ||
                 target == null ||
-                attacker == null)
+                attacker == null ||
+                (attackType != Health.AttackTypes.Heavy &&
+                 attackType != Health.AttackTypes.Melee))
             {
                 return;
             }
@@ -69,7 +72,8 @@ namespace BloodyBattleBalance.Weapons
             state.HitEnemy = true;
             Plugin.DebugLog(
                 "3BMod chain-heavy enemy-hit gate opened: " +
-                $"target={target.name}, team={target.team}.");
+                $"target={target.name}, attack={attackType}, " +
+                $"team={target.team}.");
         }
 
         internal static void SetDifficultyEnabled(bool enabled)
@@ -132,6 +136,7 @@ namespace BloodyBattleBalance.Weapons
         private static void Postfix(
             Health __instance,
             GameObject Attacker,
+            Health.AttackTypes AttackType,
             bool __result,
             float __state)
         {
@@ -141,7 +146,8 @@ namespace BloodyBattleBalance.Weapons
             {
                 ChainHeavyEnemyHitTracker.RecordDamage(
                     __instance,
-                    Attacker);
+                    Attacker,
+                    AttackType);
             }
         }
     }
